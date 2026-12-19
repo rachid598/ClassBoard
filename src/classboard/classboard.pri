@@ -1,5 +1,7 @@
 # Module ClassBoard (profil enseignant, disciplines, thème, favoris)
 HEADERS += src/classboard/ClassBoardProfile.h \
+           src/classboard/ClassBoardWorkspace.h \
+           src/classboard/ClassBoardSettings.h \
            src/classboard/ClassBoardBackgroundPopover.h \
            src/classboard/ClassBoardBoardChrome.h \
            src/classboard/ClassBoardDisciplines.h \
@@ -10,6 +12,8 @@ HEADERS += src/classboard/ClassBoardProfile.h \
            src/classboard/ClassBoardToolsDrawer.h
 
 SOURCES += src/classboard/ClassBoardProfile.cpp \
+           src/classboard/ClassBoardWorkspace.cpp \
+           src/classboard/ClassBoardSettings.cpp \
            src/classboard/ClassBoardBackgroundPopover.cpp \
            src/classboard/ClassBoardBoardChrome.cpp \
            src/classboard/ClassBoardDisciplines.cpp \

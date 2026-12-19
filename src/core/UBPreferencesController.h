@@ -38,6 +38,7 @@ class UBColorPicker;
 class UBApplication;
 class UBSettings;
 class UBPreferencesController;
+class ClassBoardSettings;
 
 namespace Ui
 {
@@ -80,6 +81,7 @@ class UBPreferencesController : public QObject
         void wire();
         void init();
 
+        ClassBoardSettings* mShell = nullptr; // ClassBoard
         UBPreferencesDialog* mPreferencesWindow;
         Ui::preferencesDialog* mPreferencesUI;
         UBBrushPropertiesFrame* mPenProperties;

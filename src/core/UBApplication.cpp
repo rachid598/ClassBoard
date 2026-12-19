@@ -68,6 +68,7 @@
 
 #include "UBDisplayManager.h"
 #include "classboard/ClassBoardIcons.h"
+#include "classboard/ClassBoardWorkspace.h"
 #include "classboard/ClassBoardProfile.h"
 #include "classboard/ClassBoardSetupDialog.h"
 #include "classboard/ClassBoardTheme.h"
@@ -422,6 +423,7 @@ int UBApplication::exec(const QString& pFileToImport)
 
     applicationController->initScreenLayout(bUseMultiScreen);
     boardController->setupLayout();
+    ClassBoardWorkspace::install(); // ClassBoard : navigation partagée.
 
     if (pFileToImport.length() > 0)
     {
@@ -601,37 +603,11 @@ void UBApplication::decorateActionMenu(QAction* action)
             pageSizeGroup->addAction(mainWindow->actionRegularPageSize);
             pageSizeGroup->addAction(mainWindow->actionCustomPageSize);
 
-            QMenu* documentSizeMenu = menu->addMenu(QIcon(":/images/toolbar/pageSize.png"),tr("Page Size"));
-            documentSizeMenu->addAction(mainWindow->actionWidePageSize);
-            documentSizeMenu->addAction(mainWindow->actionRegularPageSize);
-            documentSizeMenu->addAction(mainWindow->actionCustomPageSize);
-            menu->addAction(mainWindow->actionCut);
-            menu->addAction(mainWindow->actionCopy);
-            menu->addAction(mainWindow->actionPaste);
-            menu->addAction(mainWindow->actionHideApplication);
-            menu->addAction(mainWindow->actionSleep);
-
-            menu->addSeparator();
-            menu->addAction(mainWindow->actionOpenTutorial);
-            menu->addAction(mainWindow->actionHintsAndTips);
-            menu->addSeparator();
-            QAction* profileAction = menu->addAction(QIcon(":/images/ClassBoard.png"), tr("Mon profil ClassBoard..."));
-            connect(profileAction, &QAction::triggered, this, [this]() {
-                if (boardController && boardController->paletteManager())
-                    boardController->paletteManager()->showClassBoardProfile();
+            // ClassBoard : construire le menu après initialisation des contrôleurs.
+            connect(menu, &QMenu::aboutToShow, menu, [menu]() {
+                if (menu->isEmpty())
+                    ClassBoardWorkspace::populate(menu);
             });
-            menu->addAction(mainWindow->actionPreferences);
-            menu->addAction(mainWindow->actionMultiScreen);
-            if (!UBSettings::settings()->appHideCheckForSoftwareUpdate->get().toBool())
-                menu->addAction(mainWindow->actionCheckUpdate);
-            menu->addSeparator();
-
-            menu->addAction(mainWindow->actionPodcast);
-            mainWindow->actionPodcast->setText(tr("Podcast"));
-
-            menu->addSeparator();
-            menu->addAction(mainWindow->actionQuit);
-
             tb->setMenu(menu);
         }
     }

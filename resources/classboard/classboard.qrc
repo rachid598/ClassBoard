@@ -13,6 +13,7 @@
     <file>ui/backgrounds.svg</file>
     <file>ui/board.svg</file>
     <file>ui/capture.svg</file>
+    <file>ui/check-white.svg</file>
     <file>ui/check.svg</file>
     <file>ui/chevron.svg</file>
     <file>ui/clock.svg</file>

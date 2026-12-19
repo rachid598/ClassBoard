@@ -155,7 +155,7 @@ void ClassBoardTheme::apply()
     css += QStringLiteral(R"(
         QDialog, QMenu, QToolBar, QToolButton, QPushButton, QComboBox,
         QDialog QLabel, QTreeView, QTabBar, QGroupBox, QCheckBox, QRadioButton {
-            font-family: "Manrope", "Segoe UI", sans-serif; font-size: %9px; font-weight: 600;
+            font-family: "Manrope"; font-size: %9px; font-weight: 600;
         }
         QMenu, QDialog, QMessageBox { background: %1; color: %2; }
         QMenu { padding: 10px; border: 1px solid %3; border-radius: 16px; }
@@ -193,6 +193,25 @@ void ClassBoardTheme::apply()
         QLabel#cbHeading { font-size: 24px; font-weight: 800; color: %2; }
         QLabel#cbCaption { color: %6; font-size: %9px; }
         QWidget#cbBase, QDialog#cbSettings { background: %8; }
+        QFrame#cbSidebar, QFrame#cbHeadingBar { background: %1; border: 1px solid %3; }
+        QFrame#cbSidebar QToolButton#cbAction { text-align: left; padding-left: 12px; }
+        QDialog#cbSettings QGroupBox {
+            background: %1; color: %2; border: 1px solid %3; padding: 22px 14px 12px 14px;
+            margin-top: 16px; border-radius: 16px; font-weight: 800;
+        }
+        QDialog#cbSettings QGroupBox::title { subcontrol-origin: margin; left: 18px; padding: 1px 5px; }
+        QDialog#cbSettings QCheckBox, QDialog#cbSettings QRadioButton { min-height: 28px; spacing: 10px; }
+        QDialog#cbSettings QLabel#cbField { color: %2; }
+        QDialog#cbSettings QLabel, QDialog#cbSettings QCheckBox, QDialog#cbSettings QRadioButton { background: transparent; color: %2; }
+        QDialog#cbSettings QLabel#darkBackgroundLabel { color: white; }
+        QDialog#cbSettings QLabel#lightBackgroundLabel { color: #192542; }
+        QDialog#cbSettings QCheckBox::indicator, QDialog#cbSettings QRadioButton::indicator {
+            width: 18px; height: 18px; background: %1; border: 2px solid %6; border-radius: 6px;
+        }
+        QDialog#cbSettings QRadioButton::indicator { border-radius: 11px; }
+        QDialog#cbSettings QCheckBox::indicator:checked, QDialog#cbSettings QRadioButton::indicator:checked {
+            background: #5644DF; border-color: #5644DF; image: url(:/classboard/ui/check-white.svg);
+        }
         QToolTip { color: %2; background: %1; border: 1px solid %3; padding: 8px; }
     )").arg(c.surface.name(), c.text.name(), c.border.name(), c.accentSoft.name(), c.accent.name(),
             c.textSecondary.name(), c.surfaceAlt.name(), c.window.name(),

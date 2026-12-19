@@ -51,7 +51,6 @@
 #include "classboard/ClassBoardBoardChrome.h"
 #include "classboard/ClassBoardFavoritesPalette.h"
 #include "classboard/ClassBoardProfile.h"
-#include "classboard/ClassBoardSetupDialog.h"
 #include "gui/UBStartupHintsPalette.h"
 #include "gui/UBPageNavigationWidget.h"
 
@@ -1085,11 +1084,12 @@ void UBBoardPaletteManager::stopDownloads()
 
 void UBBoardPaletteManager::showClassBoardProfile()
 {
-    ClassBoardSetupDialog dialog(ClassBoardSetupDialog::Mode::Settings, UBApplication::mainWindow);
+    UBApplication::mainWindow->actionPreferences->trigger();
+}
 
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-
+// ClassBoard : appliquer le profil à toutes les palettes après fermeture.
+void UBBoardPaletteManager::reloadClassBoardProfile()
+{
     if (mBoardChrome)
         mBoardChrome->reloadFromProfile();
 

@@ -124,6 +124,11 @@ UBBoardController::UBBoardController(UBMainWindow* mainWindow)
 
 void UBBoardController::init()
 {
+    // ClassBoard : tenir compte du nouvel intervalle sans changer de mode.
+    connect(UBSettings::settings()->autoSaveInterval, &UBSetting::changed, this, [this]() {
+        if (UBApplication::applicationController)
+            appMainModeChanged(UBApplication::applicationController->displayMode());
+    });
     setupViews();
     setupToolbar();
 
@@ -2038,6 +2043,8 @@ void UBBoardController::appMainModeChanged(UBApplicationController::MainMode md)
 {
     int autoSaveInterval = autosaveTimeoutFromSettings();
     if (!autoSaveInterval) {
+        if (mAutosaveTimer)
+            mAutosaveTimer->stop();
         return;
     }
 

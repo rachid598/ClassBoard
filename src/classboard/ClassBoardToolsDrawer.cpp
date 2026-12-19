@@ -70,7 +70,7 @@ ClassBoardToolsDrawer::ClassBoardToolsDrawer(QWidget* parent)
     : QFrame(parent)
 {
     setObjectName("cbToolsDrawer");
-    setFixedWidth(416);
+    setFixedWidth(458);
 
     buildCatalog();
 
@@ -160,6 +160,8 @@ void ClassBoardToolsDrawer::buildCatalog()
     const QString sInserer = tr("INSÉRER & PRÉSENTER");
     const QString sMaths = tr("INSTRUMENTS & SCIENCES");
 
+    add("triangle", tr("Triangle"), "triangle", tr("FORMES"), "line", QColor("#2860F0"),
+        QColor("#DBEAFE"), ActionKind::ShapeSvg, "nofill_triangle.svg", {"math"});
     // Classe & oral
     add("timer", tr("Minuteur"), "minuteur temps chronometre pair work oral", sClasse,
         "timer", QColor("#2563EB"), QColor("#DBEAFE"),
@@ -271,7 +273,7 @@ void ClassBoardToolsDrawer::applyTheme()
         }
         QFrame#cbToolsDrawer QPushButton#cbChip {
             background: %5; color: %4; border: none; border-radius: 14px;
-            padding: 6px 12px; font-size: 12px; font-weight: 700; min-height: 28px;
+            padding: 6px 8px; font-size: 12px; font-weight: 700; min-height: 28px;
         }
         QFrame#cbToolsDrawer QPushButton#cbChip:hover {
             color: %3;
@@ -299,6 +301,16 @@ void ClassBoardToolsDrawer::applyTheme()
             ClassBoardTheme::colorName(c.surfaceAlt),
             ClassBoardTheme::colorName(c.accent),
             ClassBoardTheme::colorName(c.accentText)));
+}
+
+void ClassBoardToolsDrawer::setShapesOnly(bool enabled)
+{
+    mShapes = enabled;
+    mChipHost->setVisible(!enabled);
+    mSearchEdit->clear();
+    if (auto* title = findChild<QLabel*>("cbDrawerTitle"))
+        title->setText(enabled ? tr("Formes") : tr("Outils pédagogiques"));
+    rebuildGrid();
 }
 
 void ClassBoardToolsDrawer::reloadForProfile()
@@ -347,6 +359,8 @@ void ClassBoardToolsDrawer::rebuildFilterChips()
         chips << Chip{"classe", tr("Classe")};
     chips << Chip{"all", tr("Tous")};
 
+    if (!ClassBoardProfile::effectiveFavorites().isEmpty())
+        chips.prepend(Chip{"favorites", tr("Favoris")});
     mActiveFilter = chips.first().id;
 
     for (int i = 0; i < chips.size(); ++i)
@@ -382,15 +396,23 @@ void ClassBoardToolsDrawer::rebuildGrid()
     QStringList sectionOrder;
     QHash<QString, QList<ToolEntry>> grouped;
 
+    const auto favorites = ClassBoardProfile::effectiveFavorites();
     for (const ToolEntry& entry : mCatalog)
     {
+        if (mShapes && entry.kind != ActionKind::ShapeSvg && entry.kind != ActionKind::LineTool)
+            continue;
         if (searching)
         {
             const QString hay = (entry.label + " " + entry.keywords).toLower();
             if (!hay.contains(query))
                 continue;
         }
-        else if (mActiveFilter != "all" && !entry.tags.contains(mActiveFilter))
+        else if (!mShapes && mActiveFilter == "favorites")
+        {
+            if (!favorites.contains(entry.target) && !favorites.contains("widget:" + entry.target))
+                continue;
+        }
+        else if (!mShapes && mActiveFilter != "all" && !entry.tags.contains(mActiveFilter))
         {
             continue;
         }

@@ -28,6 +28,8 @@
 
 
 #include "UBPreferencesController.h"
+#include "classboard/ClassBoardSettings.h"
+#include "board/UBBoardPaletteManager.h"
 
 #include "UBSettings.h"
 #include "UBApplication.h"
@@ -89,6 +91,7 @@ UBPreferencesController::UBPreferencesController(QWidget *parent)
 
     connect(UBApplication::displayManager, &UBDisplayManager::availableScreenCountChanged, this, &UBPreferencesController::adjustScreensPreferences);
     wire();
+    mShell = new ClassBoardSettings(mPreferencesWindow, mPreferencesUI); // ClassBoard
 }
 
 
@@ -143,7 +146,10 @@ void UBPreferencesController::show()
 {
     init();
 
+    // ClassBoard : une fenêtre commune pour le profil et les préférences natives.
+    mShell->open();
     mPreferencesWindow->exec();
+    UBApplication::boardController->paletteManager()->reloadClassBoardProfile();
 }
 
 void UBPreferencesController::wire()
@@ -384,7 +390,7 @@ void UBPreferencesController::defaultSettings()
 {
     UBSettings* settings = UBSettings::settings();
 
-    if (mPreferencesUI->mainTabWidget->currentWidget() == mPreferencesUI->displayTab)
+    if (mShell->activeTab() == mPreferencesUI->displayTab)
     {
         mPreferencesUI->screenList->setDefault();
 
@@ -410,7 +416,7 @@ void UBPreferencesController::defaultSettings()
         mPreferencesUI->emptyTrashDaysValue->setValue(settings->emptyTrashDaysValue->reset().toInt());
 
     }
-    else if (mPreferencesUI->mainTabWidget->currentWidget() == mPreferencesUI->penTab)
+    else if (mShell->activeTab() == mPreferencesUI->penTab)
     {
 
         mPenProperties->fineSlider->setValue(settings->boardPenFineWidth->reset().toDouble() * sSliderRatio);
@@ -432,7 +438,7 @@ void UBPreferencesController::defaultSettings()
             mPenProperties->darkBackgroundColorPickers[i]->setSelectedColorIndex(darkBackgroundSelectedColors.indexOf(settings->penColors(true).at(i)));
         }
     }
-    else if (mPreferencesUI->mainTabWidget->currentWidget() == mPreferencesUI->markerTab)
+    else if (mShell->activeTab() == mPreferencesUI->markerTab)
     {
         mMarkerProperties->fineSlider->setValue(settings->boardMarkerFineWidth->reset().toDouble() * sSliderRatio);
         mMarkerProperties->mediumSlider->setValue(settings->boardMarkerMediumWidth->reset().toDouble() * sSliderRatio);
@@ -453,13 +459,13 @@ void UBPreferencesController::defaultSettings()
             mMarkerProperties->darkBackgroundColorPickers[i]->setSelectedColorIndex(darkBackgroundSelectedColors.indexOf(settings->markerColors(true).at(i)));
         }
     }
-    else if (mPreferencesUI->mainTabWidget->currentWidget() == mPreferencesUI->aboutTab)
+    else if (mShell->activeTab() == mPreferencesUI->aboutTab)
     {
         bool defaultValue = settings->appEnableAutomaticSoftwareUpdates->reset().toBool();
         mPreferencesUI->checkSoftwareUpdateAtLaunchCheckBox->setChecked(defaultValue);
 
     }
-    else if(mPreferencesUI->mainTabWidget->currentWidget() == mPreferencesUI->networkTab){
+    else if(mShell->activeTab() == mPreferencesUI->networkTab){
         bool defaultValue = settings->webUseExternalBrowser->reset().toBool();
         mPreferencesUI->useExternalBrowserCheckBox->setChecked(defaultValue);
         defaultValue = settings->webShowPageImmediatelyOnMirroredScreen->reset().toBool();
@@ -467,7 +473,7 @@ void UBPreferencesController::defaultSettings()
 
         mPreferencesUI->webHomePage->setText(settings->webHomePage->reset().toString());
     }
-    else if(mPreferencesUI->mainTabWidget->currentWidget() == mPreferencesUI->gridTab)
+    else if(mShell->activeTab() == mPreferencesUI->gridTab)
     {
         settings->boardCrossColorDarkBackground->reset();
         settings->boardGridDarkBackgroundColors->reset();

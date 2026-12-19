@@ -20,6 +20,12 @@
  */
 
 #include "ClassBoardBoardChrome.h"
+#include "ClassBoardWorkspace.h"
+#include "adaptors/UBThumbnailAdaptor.h"
+#include "core/UBApplicationController.h"
+#include <QListWidget>
+#include <QMessageBox>
+#include <QWidgetAction>
 
 #include "ClassBoardBackgroundPopover.h"
 #include "ClassBoardIcons.h"
@@ -190,16 +196,22 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         mTitleButton->setFocusPolicy(Qt::NoFocus);
         mTitleButton->setToolTip(tr("Cliquer pour renommer ce cours"));
         connect(mTitleButton, &QToolButton::clicked, this, &ClassBoardBoardChrome::renameCurrentDocument);
-        row->addWidget(mTitleButton);
-
+        auto* title = new QVBoxLayout;
+        title->setSpacing(1);
+        title->addWidget(mTitleButton, 0, Qt::AlignLeft);
         mSaveDot = new QLabel(mDocumentBar);
         mSaveDot->setObjectName("cbSaveDot");
-        mSaveDot->setFixedSize(9, 9);
-        mSaveDot->setToolTip(tr("Sauvegarde automatique active"));
-        row->addWidget(mSaveDot);
+        title->addWidget(mSaveDot);
+        row->addWidget(hairlineV(mDocumentBar));
+        row->addLayout(title);
     }
+    mNavigation = new ClassBoardWorkspace(mContainer);
+    auto* shadow = new QGraphicsDropShadowEffect(mNavigation);
+    shadow->setBlurRadius(24);
+    shadow->setOffset(0, 5);
+    shadow->setColor(QColor(21, 29, 65, 30));
+    mNavigation->setGraphicsEffect(shadow);
 
-    // --- En haut à droite : Fonds, Documents, Bureau, Thème, Menu ••• -----------
     mModeBar = createPill("cbModeBar", 22);
     {
         QHBoxLayout* row = new QHBoxLayout(mModeBar);
@@ -218,26 +230,6 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         connect(mBackgroundsButton, &QToolButton::clicked, this, &ClassBoardBoardChrome::toggleBackgroundPopover);
         row->addWidget(mBackgroundsButton);
 
-        mDocumentsButton = new QToolButton(mModeBar);
-        mDocumentsButton->setObjectName("cbTopBtn");
-        mDocumentsButton->setText(tr("Documents"));
-        mDocumentsButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        mDocumentsButton->setIconSize(QSize(20, 20));
-        mDocumentsButton->setCursor(Qt::PointingHandCursor);
-        mDocumentsButton->setFocusPolicy(Qt::NoFocus);
-        mDocumentsButton->setToolTip(tr("Gérer mes cours et documents"));
-        connect(mDocumentsButton, &QToolButton::clicked, w->actionDocument, &QAction::trigger);
-        row->addWidget(mDocumentsButton);
-
-        mDesktopButton = new QToolButton(mModeBar);
-        mDesktopButton->setObjectName("cbBureauBtn");
-        mDesktopButton->setText(tr("Bureau"));
-        mDesktopButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        mDesktopButton->setCursor(Qt::PointingHandCursor);
-        mDesktopButton->setFocusPolicy(Qt::NoFocus);
-        mDesktopButton->setToolTip(tr("Annoter par-dessus Windows, un PDF ou un site"));
-        connect(mDesktopButton, &QToolButton::clicked, w->actionDesktop, &QAction::trigger);
-        row->addWidget(mDesktopButton);
 
         row->addWidget(hairlineV(mModeBar));
 
@@ -245,8 +237,8 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         connect(mThemeButton, &QToolButton::clicked, this, &ClassBoardBoardChrome::toggleDarkMode);
         row->addWidget(mThemeButton);
 
-        mMoreButton = createIconButton(mModeBar, "more", tr("Menu et options"));
-        connect(mMoreButton, &QToolButton::clicked, this, &ClassBoardBoardChrome::showMainMenu);
+        mMoreButton = createIconButton(mModeBar, "settings", tr("Paramètres"));
+        connect(mMoreButton, &QToolButton::clicked, w->actionPreferences, &QAction::trigger);
         row->addWidget(mMoreButton);
     }
 
@@ -258,9 +250,9 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         col->setSpacing(4);
 
         mSelectBtn = createToolRailButton(tr("Choisir"), tr("Sélectionner et déplacer un élément"));
-        mPenBtn    = createToolRailButton(tr("Écrire"), tr("Écrire au stylo"));
+        mPenBtn    = createToolRailButton(tr("Stylo"), tr("Écrire au stylo"));
         mMarkerBtn = createToolRailButton(tr("Surligner"), tr("Surligner un texte ou une formule"));
-        mEraserBtn = createToolRailButton(tr("Gommer"), tr("Effacer au doigt ou au stylet"));
+        mEraserBtn = createToolRailButton(tr("Gomme"), tr("Effacer au doigt ou au stylet"));
         mTextBtn   = createToolRailButton(tr("Texte"), tr("Ajouter du texte au clavier"));
         mToolsBtn  = createToolRailButton(tr("Outils"), tr("Ouvrir les outils pédagogiques (minuteur, vocabulaire, rideau…)"));
 
@@ -271,21 +263,18 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         connect(mTextBtn,   &QToolButton::clicked, this, [this]() { selectTool(UBStylusTool::Text); });
         connect(mToolsBtn,  &QToolButton::clicked, this, &ClassBoardBoardChrome::toggleToolsDrawer);
 
-        col->addWidget(mSelectBtn);
-        col->addWidget(mPenBtn);
-        col->addWidget(mMarkerBtn);
-        col->addWidget(mEraserBtn);
-        col->addWidget(mTextBtn);
-        col->addWidget(mToolsBtn);
-
-        col->addSpacing(2);
-        col->addWidget(hairlineH(mToolRail));
-        col->addSpacing(2);
-
-        QHBoxLayout* undoRow = new QHBoxLayout();
-        undoRow->setContentsMargins(0, 0, 0, 0);
-        undoRow->setSpacing(2);
-
+        mShapesBtn = createToolRailButton(tr("Formes"), tr("Insérer une forme ou tracer une ligne"));
+        connect(mShapesBtn, &QToolButton::clicked, this, [this]() {
+            const bool open = mToolsDrawer->isHidden() || !mToolsDrawer->shapesOnly();
+            closePopovers();
+            if (open)
+            {
+                mToolsDrawer->setShapesOnly(true);
+                mToolsDrawer->show();
+                mShapesBtn->setChecked(true);
+                placeToolsDrawer();
+            }
+        });
         mUndoBtn = createIconButton(mToolRail, "undo", tr("Annuler (Ctrl+Z)"));
         mUndoBtn->setObjectName("cbMiniBtn");
         mUndoBtn->setFixedSize(32, 32);
@@ -300,17 +289,11 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         connect(w->actionRedo, &QAction::changed, this, [this, w]() { mRedoBtn->setEnabled(w->actionRedo->isEnabled()); });
         mRedoBtn->setEnabled(w->actionRedo->isEnabled());
 
-        undoRow->addStretch(1);
-        undoRow->addWidget(mUndoBtn);
-        undoRow->addWidget(mRedoBtn);
-        undoRow->addStretch(1);
-        col->addLayout(undoRow);
     }
 
-    // --- Bulle contextuelle (couleurs / surligneurs / épaisseurs / tout effacer) ---
     mToolPopover = createPill("cbToolPopover", 20);
     {
-        QVBoxLayout* popCol = new QVBoxLayout(mToolPopover);
+        QHBoxLayout* popCol = new QHBoxLayout(mToolPopover);
         popCol->setContentsMargins(12, 10, 12, 10);
         popCol->setSpacing(8);
 
@@ -358,9 +341,11 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         mClearPageBtn->setFocusPolicy(Qt::NoFocus);
         connect(mClearPageBtn, &QPushButton::clicked, this, [this, w]() {
             w->actionClearPage->trigger();
-            mToolPopover->hide();
         });
         popCol->addWidget(mClearPageBtn);
+        popCol->addWidget(hairlineV(mToolPopover));
+        popCol->addWidget(mUndoBtn);
+        popCol->addWidget(mRedoBtn);
     }
 
     // --- En bas à gauche : zoom et déplacement toujours accessibles au tactile ---
@@ -423,22 +408,8 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         mPageLabelBtn->setCursor(Qt::PointingHandCursor);
         mPageLabelBtn->setFocusPolicy(Qt::NoFocus);
         mPageLabelBtn->setToolTip(tr("Afficher / masquer les miniatures de pages"));
-        connect(mPageLabelBtn, &QToolButton::clicked, this, []() {
-            if (UBApplication::boardController && UBApplication::boardController->paletteManager())
-            {
-                UBLeftPalette* lp = UBApplication::boardController->paletteManager()->leftPalette();
-                if (lp)
-                {
-                    const bool opening = !lp->isVisible() || lp->width() <= 160;
-                    lp->setVisible(opening);
-                    if (opening)
-                    {
-                        lp->showTabWidget(0);
-                        lp->raise();
-                    }
-                }
-            }
-        });
+        mPageLabelBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        connect(mPageLabelBtn, &QToolButton::clicked, this, &ClassBoardBoardChrome::showPages);
         row->addWidget(mPageLabelBtn);
 
         mNextPageBtn = createIconButton(mPageBar, "next", tr("Page suivante"));
@@ -473,6 +444,7 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
     mToolsDrawer->hide();
     connect(mToolsDrawer, &ClassBoardToolsDrawer::closed, this, [this]() {
         mToolsBtn->setChecked(false);
+        mShapesBtn->setChecked(false);
     });
 
     // Garder tous les raccourcis clavier d'OpenBoard actifs (Ctrl+Z, flèches...)
@@ -552,7 +524,7 @@ void ClassBoardBoardChrome::applyStyles()
     const QString hover = ClassBoardTheme::colorName(c.surfaceAlt);
     const QString accent = ClassBoardTheme::colorName(c.accent);
     const QString accentSoft = ClassBoardTheme::colorName(c.accentSoft);
-    const QString primaryBg = dark ? QStringLiteral("#3B82F6") : QStringLiteral("#4F46E5");
+    const QString primaryBg = QStringLiteral("#5644DF");
     const QString primaryHover = dark ? QStringLiteral("#2563EB") : QStringLiteral("#4338CA");
     const QString clearBg = dark ? QStringLiteral("rgba(251, 113, 133, 36)") : QStringLiteral("#FFF1F2");
     const QString clearFg = dark ? QStringLiteral("#FDA4AF") : QStringLiteral("#E11D48");
@@ -562,14 +534,14 @@ void ClassBoardBoardChrome::applyStyles()
             background: %1; border: 1px solid %2; border-radius: 22px;
         }
         QFrame#cbToolRail {
-            background: %1; border: 1px solid %2; border-radius: 26px;
+            background: %1; border: 1px solid %2; border-radius: 23px;
         }
         QFrame#cbToolPopover {
             background: %1; border: 1px solid %2; border-radius: 20px;
         }
         QLabel { background: transparent; color: %3; }
         QLabel#cbTitle { font-size: 14px; font-weight: 700; color: %3; }
-        QLabel#cbSaveDot { background: #10B981; border-radius: 4px; }
+        QLabel#cbSaveDot { font-size: 11px; color: %4; }
         QLabel#cbCounter { font-size: 13px; font-weight: 700; color: %3; }
         QFrame#cbDividerH { background: %2; min-height: 1px; max-height: 1px; margin: 2px 6px; }
         QFrame#cbDividerV { background: %2; min-width: 1px; max-width: 1px; margin: 6px 4px; }
@@ -581,7 +553,7 @@ void ClassBoardBoardChrome::applyStyles()
 
         QToolButton#cbTitleBtn {
             background: transparent; border: none; border-radius: 12px; color: %3;
-            font-size: 14px; font-weight: 700; padding: 6px 10px;
+            font-size: 14px; font-weight: 700; padding: 0px;
         }
         QToolButton#cbTitleBtn:hover { background: %5; }
 
@@ -610,7 +582,7 @@ void ClassBoardBoardChrome::applyStyles()
             font-size: 11px; font-weight: 700; padding: 6px 4px;
         }
         QToolButton#cbRailBtn:hover { background: %5; }
-        QToolButton#cbRailBtn:checked { background: %7; color: %6; }
+        QToolButton#cbRailBtn:checked { background: %8; color: white; }
 
         QToolButton#cbSwatchBtn, QToolButton#cbWidthBtn {
             background: transparent; border: none; border-radius: 16px; padding: 0;
@@ -630,7 +602,7 @@ void ClassBoardBoardChrome::applyStyles()
         QToolButton#cbPageCountBtn:hover { background: %5; }
 
         QToolButton#cbNewPageBtn {
-            background: %7; border: none; border-radius: 14px; color: %6;
+            background: %8; border: none; border-radius: 12px; color: white;
             font-size: 13px; font-weight: 700; padding: 8px 14px;
         }
         QToolButton#cbNewPageBtn:hover { background: %8; color: #FFFFFF; }
@@ -655,42 +627,47 @@ void ClassBoardBoardChrome::rebuildToolIcons()
     const bool dark = ClassBoardTheme::isDark();
     const bool showLabels = ClassBoardProfile::showToolLabels();
     const int scalePct = ClassBoardProfile::toolbarScale();
-    const int iconPx = qBound(34, qRound(38 * scalePct / 125.0), 46);
-    const int btnW = qBound(58, qRound(68 * scalePct / 125.0), 78);
-    const int btnH = showLabels ? qBound(58, qRound(66 * scalePct / 125.0), 76) : btnW;
-
-    auto setRailIcon = [&](QToolButton* btn, const QString& iconName,
-                           const QColor& fg, const QColor& bg,
-                           const QColor& activeFg, const QColor& activeBg)
+    const int btnW = qBound(68, qRound(79 * scalePct / 125.0), 96);
+    const int btnH = qMin(mRailHeight > 0 ? mRailHeight : 90, showLabels ? btnW - 5 : btnW - 14);
+    const bool captions = showLabels && btnH >= 48;
+    const int iconPx = qMin(qRound(27 * scalePct / 125.0), btnH - (captions ? 24 : 6));
+    const auto c = ClassBoardTheme::colors();
+    const QHash<QString, QToolButton*> buttons = {{"selector", mSelectBtn}, {"pen", mPenBtn},
+        {"marker", mMarkerBtn}, {"eraser", mEraserBtn}, {"text", mTextBtn},
+        {"shapes", mShapesBtn}, {"tools", mToolsBtn}};
+    const QHash<QString, QColor> colors = {{"pen", QColor("#2860F0")}, {"marker", QColor("#B85204")},
+        {"eraser", QColor("#E11D48")}, {"shapes", QColor("#008675")}, {"tools", QColor("#6250E8")}};
+    const bool colored = ClassBoardProfile::coloredTools();
+    for (const auto& key : ClassBoardProfile::toolOrder())
     {
-        QColor nFg = dark ? fg.lighter(135) : fg;
-        QColor nBg = dark ? QColor(fg.red(), fg.green(), fg.blue(), 52) : bg;
-        btn->setIcon(ClassBoardIcons::duotoneIcon(iconName, nFg, nBg, activeFg, activeBg));
-        btn->setIconSize(QSize(iconPx, iconPx));
-        btn->setFixedSize(btnW, btnH);
-        btn->setToolButtonStyle(showLabels ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonIconOnly);
-    };
+        auto* b = buttons.value(key);
+        if (!b)
+            continue;
+        mToolRail->layout()->removeWidget(b);
+        mToolRail->layout()->addWidget(b);
+        QColor fg = c.text;
+        if (colored && colors.contains(key))
+            fg = dark ? colors.value(key).lighter(165) : colors.value(key);
+        b->setIcon(ClassBoardIcons::ui(key, fg, Qt::white));
+        b->setIconSize(QSize(iconPx, iconPx));
+        b->setFixedSize(btnW, btnH);
+        b->setToolButtonStyle(captions ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonIconOnly);
+    }
+    mNavigation->refresh(UBApplicationController::Board, mCompact);
+    mPageLabelBtn->setIcon(ClassBoardIcons::ui("pages"));
+    mBackgroundsButton->setIcon(ClassBoardIcons::ui("backgrounds"));
 
-    setRailIcon(mSelectBtn, "selector", QColor("#4F46E5"), QColor("#EEF2FF"), QColor("#FFFFFF"), QColor("#4F46E5"));
-    setRailIcon(mPenBtn,    "pen",      QColor("#2563EB"), QColor("#DBEAFE"), QColor("#FFFFFF"), QColor("#2563EB"));
-    setRailIcon(mMarkerBtn, "marker",   QColor("#B45309"), QColor("#FEF3C7"), QColor("#78350F"), QColor("#FDE047"));
-    setRailIcon(mEraserBtn, "eraser",   QColor("#E11D48"), QColor("#FFE4E6"), QColor("#FFFFFF"), QColor("#E11D48"));
-    setRailIcon(mTextBtn,   "text",     QColor("#475569"), QColor("#F1F5F9"), QColor("#FFFFFF"), QColor("#475569"));
-    setRailIcon(mToolsBtn,  "sparkles", QColor("#7C3AED"), QColor("#F3E8FF"), QColor("#FFFFFF"), QColor("#6D28D9"));
-
-    mBackgroundsButton->setIcon(ClassBoardIcons::icon("backgrounds", ClassBoardIcons::Style::Toolbar));
-    mDocumentsButton->setIcon(ClassBoardIcons::icon("documents", ClassBoardIcons::Style::Toolbar));
-    mThemeButton->setIcon(ClassBoardIcons::icon(dark ? "sun" : "moon", ClassBoardIcons::Style::Toolbar));
+    mThemeButton->setIcon(ClassBoardIcons::ui(dark ? "sun" : "moon"));
     mThemeButton->setToolTip(dark ? tr("Passer en fond clair") : tr("Passer en mode ardoise sombre"));
-    mMoreButton->setIcon(ClassBoardIcons::icon("more", ClassBoardIcons::Style::Toolbar));
-    mUndoBtn->setIcon(ClassBoardIcons::icon("undo", ClassBoardIcons::Style::Toolbar));
-    mRedoBtn->setIcon(ClassBoardIcons::icon("redo", ClassBoardIcons::Style::Toolbar));
-    mZoomOutBtn->setIcon(ClassBoardIcons::icon("zoom-out", ClassBoardIcons::Style::Toolbar));
-    mZoomInBtn->setIcon(ClassBoardIcons::icon("zoom-in", ClassBoardIcons::Style::Toolbar));
-    mFitBtn->setIcon(ClassBoardIcons::icon("fit", ClassBoardIcons::Style::Toolbar));
-    mHandBtn->setIcon(ClassBoardIcons::icon("hand", ClassBoardIcons::Style::Toolbar));
-    mPrevPageBtn->setIcon(ClassBoardIcons::icon("previous", ClassBoardIcons::Style::Toolbar));
-    mNextPageBtn->setIcon(ClassBoardIcons::icon("next", ClassBoardIcons::Style::Toolbar));
+    mMoreButton->setIcon(ClassBoardIcons::ui("settings"));
+    mUndoBtn->setIcon(ClassBoardIcons::ui("undo"));
+    mRedoBtn->setIcon(ClassBoardIcons::ui("redo"));
+    mZoomOutBtn->setIcon(ClassBoardIcons::ui("minus"));
+    mZoomInBtn->setIcon(ClassBoardIcons::ui("plus"));
+    mFitBtn->setIcon(ClassBoardIcons::ui("fit"));
+    mHandBtn->setIcon(ClassBoardIcons::ui("hand"));
+    mPrevPageBtn->setIcon(ClassBoardIcons::ui("previous"));
+    mNextPageBtn->setIcon(ClassBoardIcons::ui("next"));
 
     refreshColorSwatches();
     refreshWidthSelection();
@@ -712,8 +689,20 @@ void ClassBoardBoardChrome::place(const QRect& area)
     if (!mArea.isValid())
         return;
 
+    const int cap = qBound(32, (area.height() - 230) / 7, 90);
+    if (mCompact != (area.width() < 1120) || mRailHeight != cap)
+    {
+        mCompact = area.width() < 1120;
+        mRailHeight = cap;
+        rebuildToolIcons();
+    }
+    const bool title = area.width() >= 840 && ClassBoardProfile::showTitle();
+    mTitleButton->setVisible(title);
+    mSaveDot->setVisible(title);
+    mBackgroundsButton->setToolButtonStyle(area.width() < 760 ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
     for (QFrame* pill : {mDocumentBar, mModeBar, mToolRail, mToolPopover, mZoomBar, mPageBar})
         pill->adjustSize();
+    mNavigation->move(area.center().x() - mNavigation->width() / 2, area.top() + Margin);
 
     mDocumentBar->move(area.left() + Margin, area.top() + Margin);
     mModeBar->move(area.right() - Margin - mModeBar->width(), area.top() + Margin);
@@ -741,23 +730,11 @@ void ClassBoardBoardChrome::placeToolPopover()
         return;
 
     mToolPopover->adjustSize();
-    const bool onLeft = ClassBoardProfile::toolbarSide() == ClassBoardProfile::ToolbarSide::Left;
-
-    QToolButton* anchorBtn = mPenBtn;
-    if (mCurrentTool == UBStylusTool::Marker)
-        anchorBtn = mMarkerBtn;
-    else if (mCurrentTool == UBStylusTool::Eraser)
-        anchorBtn = mEraserBtn;
-
-    const QPoint btnCenter = anchorBtn->mapTo(mContainer, QPoint(anchorBtn->width() / 2, anchorBtn->height() / 2));
-    const int x = onLeft
-        ? (mToolRail->geometry().right() + 12)
-        : (mToolRail->geometry().left() - 12 - mToolPopover->width());
-    int y = btnCenter.y() - mToolPopover->height() / 2;
-    y = qBound(mArea.top() + TopReservedHeight, y,
-               qMax(mArea.top() + TopReservedHeight, mArea.bottom() - Margin - mToolPopover->height()));
-
-    mToolPopover->move(x, y);
+    const int x = mArea.center().x() - mToolPopover->width() / 2;
+    const bool overlap = x < mZoomBar->geometry().right() + 10 ||
+            x + mToolPopover->width() > mPageBar->x() - 10;
+    const int y = overlap ? mPageBar->y() - 10 : mArea.bottom() - Margin;
+    mToolPopover->move(x, y - mToolPopover->height());
     mToolPopover->raise();
 }
 
@@ -805,6 +782,7 @@ QRect ClassBoardBoardChrome::leftFreeArea() const
 void ClassBoardBoardChrome::setVisible(bool visible)
 {
     mVisible = visible;
+    mNavigation->setVisible(visible);
 
     for (QFrame* pill : {mDocumentBar, mModeBar, mToolRail, mZoomBar, mPageBar})
         pill->setVisible(visible);
@@ -829,12 +807,14 @@ void ClassBoardBoardChrome::reloadFromProfile()
     rebuildToolIcons();
     if (mToolsDrawer)
         mToolsDrawer->reloadForProfile();
+    emit profileChanged();
     if (mArea.isValid())
         place(mArea);
 }
 
 void ClassBoardBoardChrome::raiseAll()
 {
+    mNavigation->raise();
     for (QFrame* pill : {mDocumentBar, mModeBar, mToolRail, mZoomBar, mPageBar, mToolPopover})
         pill->raise();
     if (mBackgroundPopover && mBackgroundPopover->isVisible())
@@ -853,6 +833,7 @@ void ClassBoardBoardChrome::closePopovers()
         mToolsDrawer->hide();
     if (mToolsBtn)
         mToolsBtn->setChecked(false);
+    mShapesBtn->setChecked(false);
 }
 
 void ClassBoardBoardChrome::refreshDocumentInfo()
@@ -862,7 +843,13 @@ void ClassBoardBoardChrome::refreshDocumentInfo()
         return;
 
     const QString name = board->selectedDocument()->name();
-    const QString display = name.isEmpty() ? tr("Nouveau cours") : name;
+    if (board->selectedDocument()->persistencePath() != mDocumentPath)
+    {
+        mDocumentPath = board->selectedDocument()->persistencePath();
+        mSaveDot->setText(tr("●  Stockage local"));
+    }
+    const QString display = mTitleButton->fontMetrics().elidedText(
+        name.isEmpty() ? tr("Nouveau cours") : name, Qt::ElideRight, 163);
     if (mTitleButton->text() != display)
     {
         mTitleButton->setText(display);
@@ -881,6 +868,8 @@ void ClassBoardBoardChrome::refreshDocumentInfo()
 
 void ClassBoardBoardChrome::markSaved()
 {
+    mSaveDot->setText(tr("✓  Enregistré à %1").arg(QTime::currentTime().toString("HH:mm")));
+    mDocumentBar->adjustSize();
     mSaveDot->setToolTip(tr("Enregistré automatiquement · %1").arg(QTime::currentTime().toString("HH:mm")));
 }
 
@@ -900,16 +889,7 @@ void ClassBoardBoardChrome::refreshZoom()
 void ClassBoardBoardChrome::selectTool(int tool)
 {
     closePopovers();
-    if (mCurrentTool == tool && (tool == UBStylusTool::Pen || tool == UBStylusTool::Marker || tool == UBStylusTool::Eraser))
-    {
-        mPopoverSuppressed = !mPopoverSuppressed;
-        mToolPopover->setVisible(mVisible && !mPopoverSuppressed);
-        if (mToolPopover->isVisible())
-            placeToolPopover();
-        return;
-    }
-
-    mPopoverSuppressed = false;
+    stylusToolChanged(tool);
     UBDrawingController::drawingController()->setStylusTool(tool);
 }
 
@@ -935,7 +915,7 @@ void ClassBoardBoardChrome::stylusToolChanged(int tool)
     refreshColorSwatches();
     refreshWidthSelection();
 
-    mToolPopover->setVisible(mVisible && !mPopoverSuppressed && (drawing || erasing));
+    mToolPopover->setVisible(mVisible);
     if (mToolPopover->isVisible())
         placeToolPopover();
 }
@@ -1011,11 +991,11 @@ void ClassBoardBoardChrome::toggleBackgroundPopover()
 
 void ClassBoardBoardChrome::toggleToolsDrawer()
 {
-    const bool open = mToolsDrawer->isHidden();
+    const bool open = mToolsDrawer->isHidden() || mToolsDrawer->shapesOnly();
     closePopovers();
     if (open)
     {
-        mToolPopover->hide();
+        mToolsDrawer->setShapesOnly(false);
         mToolsDrawer->show();
         mToolsBtn->setChecked(true);
         placeToolsDrawer();
@@ -1080,52 +1060,65 @@ void ClassBoardBoardChrome::showMainMenu()
     closePopovers();
 
     QMenu menu(mContainer);
-    UBMainWindow* w = UBApplication::mainWindow;
+    ClassBoardWorkspace::populate(&menu);
+    menu.exec(mMenuButton->mapToGlobal(QPoint(0, mMenuButton->height() + 12)));
+}
 
-    QAction* renameAct = menu.addAction(ClassBoardIcons::icon("rename", ClassBoardIcons::Style::Toolbar), tr("Renommer ce cours…"));
-    connect(renameAct, &QAction::triggered, this, &ClassBoardBoardChrome::renameCurrentDocument);
+void ClassBoardBoardChrome::showPages()
+{
+    closePopovers();
+    auto* board = UBApplication::boardController;
+    auto doc = board->selectedDocument();
+    if (!doc)
+        return;
 
-    QAction* exportPdfAct = menu.addAction(ClassBoardIcons::icon("export", ClassBoardIcons::Style::Toolbar), tr("Exporter en PDF (Pronote / ENT)…"));
-    connect(exportPdfAct, &QAction::triggered, this, &ClassBoardBoardChrome::exportCurrentDocumentPdf);
-
-    menu.addSeparator();
-
-    QAction* profileAct = menu.addAction(QIcon(":/images/ClassBoard.png"), tr("Mes matières et préférences…"));
-    connect(profileAct, &QAction::triggered, this, []() {
-        if (UBApplication::boardController && UBApplication::boardController->paletteManager())
-            UBApplication::boardController->paletteManager()->showClassBoardProfile();
+    QMenu menu(mContainer);
+    auto* panel = new QWidget(&menu);
+    auto* layout = new QVBoxLayout(panel);
+    auto* heading = new QLabel(tr("Pages du cours"), panel);
+    heading->setObjectName("cbHeading");
+    layout->addWidget(heading);
+    auto* pages = new QListWidget(panel);
+    pages->setIconSize(QSize(132, 82));
+    pages->setFixedSize(276, qBound(100, doc->pageCount() * 98, qMax(100, mArea.height() - 390)));
+    pages->setUniformItemSizes(true);
+    for (int i = 0; i < doc->pageCount(); ++i)
+    {
+        auto* item = new QListWidgetItem(QIcon(UBThumbnailAdaptor::thumbnailUrl(doc, i).toLocalFile()),
+                                         tr("Page %1").arg(i + 1), pages);
+        item->setSizeHint(QSize(244, 94));
+    }
+    pages->setCurrentRow(board->activeSceneIndex());
+    pages->scrollToItem(pages->currentItem());
+    connect(pages, &QListWidget::itemActivated, &menu, [&](QListWidgetItem* item) {
+        menu.close();
+        board->setActiveDocumentScene(pages->row(item));
     });
-
-    const bool onLeft = ClassBoardProfile::toolbarSide() == ClassBoardProfile::ToolbarSide::Left;
-    QAction* sideAct = menu.addAction(onLeft ? tr("Mettre la barre d'outils à droite")
-                                             : tr("Mettre la barre d'outils à gauche"));
-    connect(sideAct, &QAction::triggered, this, [this, onLeft]() {
-        ClassBoardProfile::setToolbarSide(onLeft ? ClassBoardProfile::ToolbarSide::Right
-                                                 : ClassBoardProfile::ToolbarSide::Left);
-        if (mArea.isValid())
-            place(mArea);
-    });
-
-    menu.addSeparator();
-
-    QAction* dupAct = menu.addAction(tr("Dupliquer cette page"));
-    connect(dupAct, &QAction::triggered, w->actionDuplicatePage, &QAction::trigger);
-
-    QAction* webAct = menu.addAction(tr("Navigateur Web intégré"));
-    connect(webAct, &QAction::triggered, w->actionWeb, &QAction::trigger);
-
-    menu.addSeparator();
-
-    QAction* prefsAct = menu.addAction(tr("Réglages avancés OpenBoard…"));
-    connect(prefsAct, &QAction::triggered, w->actionPreferences, &QAction::trigger);
-
-    QAction* quitAct = menu.addAction(tr("Quitter ClassBoard"));
-    connect(quitAct, &QAction::triggered, w->actionQuit, &QAction::trigger);
-
-    QWidget* anchor = (sender() == mMenuButton) ? static_cast<QWidget*>(mMenuButton) : static_cast<QWidget*>(mMoreButton);
-    QPoint pos = anchor->mapToGlobal(QPoint(0, anchor->height() + 8));
-    if (anchor == mMoreButton)
-        pos.setX(anchor->mapToGlobal(QPoint(anchor->width(), 0)).x() - menu.sizeHint().width());
-
-    menu.exec(pos);
+    connect(pages, &QListWidget::itemClicked, pages, &QListWidget::itemActivated);
+    layout->addWidget(pages);
+    auto* host = new QWidgetAction(&menu);
+    host->setDefaultWidget(panel);
+    menu.addAction(host);
+    auto* w = UBApplication::mainWindow;
+    menu.addActions({w->actionNewPage, w->actionDuplicatePage});
+    auto* remove = menu.addAction(ClassBoardIcons::ui("trash"), tr("Supprimer cette page…"));
+    remove->setEnabled(doc->pageCount() > 1);
+    auto* manage = menu.addAction(ClassBoardIcons::ui("pages"), tr("Organiser les pages"));
+    auto* choice = menu.exec(mPageBar->mapToGlobal(QPoint(mPageBar->width() - menu.sizeHint().width(),
+                                                        -menu.sizeHint().height() - 8)));
+    if (choice == remove && doc == board->selectedDocument() &&
+        QMessageBox::question(mContainer, tr("Supprimer la page"),
+            tr("Supprimer la page %1 de ce cours ?").arg(board->activeSceneIndex() + 1),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+        board->deleteScene(board->activeSceneIndex());
+    if (choice == manage)
+    {
+        auto* palette = board->paletteManager()->leftPalette();
+        palette->setVisible(!palette->isVisible());
+        if (palette->isVisible())
+        {
+            palette->showTabWidget(0);
+            palette->raise();
+        }
+    }
 }

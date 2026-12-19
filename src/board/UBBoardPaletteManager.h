@@ -69,6 +69,7 @@ class UBBoardPaletteManager : public QObject
         UBLeftPalette* leftPalette(){return mLeftPalette;}
         UBRightPalette* rightPalette(){return mRightPalette;}
         UBStylusPalette* stylusPalette(){return mStylusPalette;}
+        ClassBoardBoardChrome* chrome() { return mBoardChrome; } // ClassBoard
         ClassBoardFavoritesPalette* favoritesPalette(){return mFavoritesPalette;}
         UBActionPalette *addItemPalette() {return mAddItemPalette;}
         UBFeaturesWidget *featuresWidget() { return mpFeaturesWidget; }
@@ -101,6 +102,7 @@ class UBBoardPaletteManager : public QObject
 
         /// ClassBoard : ouvre l'écran "Mon profil ClassBoard" puis met à jour les favoris.
         void showClassBoardProfile();
+        void reloadClassBoardProfile();
 
     private:
 

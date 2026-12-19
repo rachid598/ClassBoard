@@ -47,6 +47,8 @@ public:
     explicit ClassBoardToolsDrawer(QWidget* parent = nullptr);
 
     void applyTheme();
+    void setShapesOnly(bool enabled);
+    bool shapesOnly() const { return mShapes; }
     void reloadForProfile();
 
 signals:
@@ -94,5 +96,6 @@ private:
     QVBoxLayout* mGridLayout = nullptr;
 
     QList<ToolEntry> mCatalog;
+    bool mShapes = false;
     QString mActiveFilter;
 };

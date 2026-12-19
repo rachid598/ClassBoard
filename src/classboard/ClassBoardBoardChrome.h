@@ -34,20 +34,9 @@ class QPushButton;
 class QToolButton;
 class QWidget;
 
-/**
- * @brief Interface flottante moderne du tableau ClassBoard.
- *
- * Remplace les barres traditionnelles par un habillage léger et aéré :
- *   - en haut à gauche  : logo ClassBoard, titre du cours, témoin de sauvegarde ;
- *   - en haut à droite  : Fonds, Documents, Bureau, bascule Clair/Ardoise, menu ;
- *   - sur le côté droit (ou gauche) : barre verticale de 6 outils essentiels
- *     (Choisir, Écrire, Surligner, Gommer, Texte, Outils) + Annuler/Rétablir ;
- *   - bulle contextuelle à côté de l'outil actif : couleurs rondes, épaisseurs,
- *     ou tailles de gomme + Tout effacer ;
- *   - en bas à droite   : navigation compacte des pages (< 1 / 1 > + Page).
- *
- * Tout le bas du tableau reste entièrement dégagé pour écrire.
- */
+class ClassBoardWorkspace;
+
+/// Commandes flottantes du tableau, sans intervention dans la scène projetée.
 class ClassBoardBoardChrome : public QObject
 {
     Q_OBJECT
@@ -76,6 +65,14 @@ public slots:
     void refreshDocumentInfo();
     void markSaved();
 
+    void toggleDarkMode();
+    void renameCurrentDocument();
+    void exportCurrentDocumentPdf();
+    void showPages();
+
+signals:
+    void profileChanged();
+
 private slots:
     void refreshZoom();
     void stylusToolChanged(int tool);
@@ -83,9 +80,6 @@ private slots:
     void refreshWidthSelection();
     void toggleBackgroundPopover();
     void toggleToolsDrawer();
-    void toggleDarkMode();
-    void renameCurrentDocument();
-    void exportCurrentDocumentPdf();
     void showMainMenu();
 
 protected:
@@ -123,8 +117,11 @@ private:
     QLabel* mSaveDot = nullptr;
 
     QToolButton* mBackgroundsButton = nullptr;
-    QToolButton* mDocumentsButton = nullptr;
-    QToolButton* mDesktopButton = nullptr;
+    ClassBoardWorkspace* mNavigation = nullptr;
+    QToolButton* mShapesBtn = nullptr;
+    QString mDocumentPath;
+    bool mCompact = false;
+    int mRailHeight = 0;
     QToolButton* mThemeButton = nullptr;
     QToolButton* mMoreButton = nullptr;
 
@@ -157,6 +154,5 @@ private:
 
     QRect mArea;
     bool mVisible = true;
-    bool mPopoverSuppressed = false;
     int mCurrentTool = -1;
 };

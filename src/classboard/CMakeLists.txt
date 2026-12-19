@@ -1,5 +1,9 @@
 # Module ClassBoard (profil enseignant, disciplines, thème, favoris)
 target_sources(${PROJECT_NAME} PRIVATE
+    ClassBoardWorkspace.cpp
+    ClassBoardWorkspace.h
+    ClassBoardSettings.cpp
+    ClassBoardSettings.h
     ClassBoardBackgroundPopover.cpp
     ClassBoardBackgroundPopover.h
     ClassBoardBoardChrome.cpp
