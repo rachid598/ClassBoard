@@ -385,6 +385,8 @@ UBGraphicsScene::~UBGraphicsScene()
 
     if (mGraphicsCache)
     {
+        // ClassBoard : la scène libère aussi le projecteur lorsqu’il est fermé.
+        removeItemFromDeletion(mGraphicsCache);
         delete mGraphicsCache;
     }
 }
@@ -2484,9 +2486,28 @@ void UBGraphicsScene::addCache()
 
         cache->setData(UBGraphicsItemData::ItemLayerType, QVariant(UBItemLayerType::Tool));
 
+        // ClassBoard : ouvrir le projecteur au centre de la vue, même après un zoom.
+        auto* view = UBApplication::boardController->controlView();
+        cache->focusAt(cache->mapFromScene(view->mapToScene(view->viewport()->rect().center())));
         cache->setVisible(true);
         cache->setSelected(true);
         UBApplication::boardController->notifyCache(true);
+        UBApplication::boardController->notifyPageChanged();
+    }
+}
+
+// ClassBoard : partager le même état entre le tableau et les propriétés du projecteur.
+UBGraphicsCache* UBGraphicsScene::activeCache() const
+{
+    return mGraphicsCache && mGraphicsCache->QGraphicsItem::scene() == this ? mGraphicsCache : nullptr;
+}
+
+void UBGraphicsScene::closeCache()
+{
+    if (auto* cache = activeCache())
+    {
+        removeItem(cache);
+        setModified(true);
         UBApplication::boardController->notifyPageChanged();
     }
 }

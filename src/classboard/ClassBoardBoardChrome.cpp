@@ -47,6 +47,12 @@
 #include "gui/UBLeftPalette.h"
 #include "gui/UBMainWindow.h"
 
+#include "tools/UBGraphicsCache.h"
+
+#include <QColorDialog>
+#include <QShortcut>
+#include <QSignalBlocker>
+#include <QSlider>
 #include <QEvent>
 #include <QFrame>
 #include <QGraphicsDropShadowEffect>
@@ -147,6 +153,12 @@ namespace
             icon.addPixmap(pm);
         }
         return icon;
+    }
+
+    UBGraphicsCache* spotlight()
+    {
+        const auto scene = UBApplication::boardController->activeScene();
+        return scene ? scene->activeCache() : nullptr;
     }
 
     QFrame* hairlineV(QWidget* parent)
@@ -443,6 +455,10 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         mShapesBtn->setChecked(false);
     });
 
+    buildSpotlightBar();
+    connect(UBApplication::boardController, &UBBoardController::activeSceneChanged,
+            this, &ClassBoardBoardChrome::refreshSpotlight);
+
     // Garder tous les raccourcis clavier d'OpenBoard actifs (Ctrl+Z, flèches...)
     w->addActions(w->boardToolBar->actions());
 
@@ -464,6 +480,99 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
     refreshDocumentInfo();
     refreshZoom();
     stylusToolChanged(UBDrawingController::drawingController()->stylusTool());
+}
+
+void ClassBoardBoardChrome::buildSpotlightBar()
+{
+    mSpotlightBar = createPill("cbSpotlightBar");
+    mSpotlightBar->hide();
+    auto* row = new QHBoxLayout(mSpotlightBar);
+    row->setContentsMargins(10, 6, 10, 6);
+    row->setSpacing(6);
+
+    mSpotlightColor = createIconButton(mSpotlightBar, "spotlight", tr("Couleur et opacité du masque"));
+    mSpotlightColor->setIconSize(QSize(32, 32));
+    row->addWidget(mSpotlightColor);
+    connect(mSpotlightColor, &QToolButton::clicked, this, [this]() {
+        auto scene = UBApplication::boardController->activeScene();
+        if (!scene || !scene->activeCache())
+            return;
+        const QColor color = QColorDialog::getColor(scene->activeCache()->maskColor(), mContainer,
+            tr("Couleur du projecteur"), QColorDialog::ShowAlphaChannel);
+        if (color.isValid() && scene->activeCache())
+        {
+            scene->activeCache()->setMaskColor(color);
+            scene->setModified(true);
+            refreshSpotlight();
+        }
+    });
+
+    mSpotlightSize = new QSlider(Qt::Horizontal, mSpotlightBar);
+    mSpotlightSize->setRange(50, 200);
+    mSpotlightSize->setFixedWidth(126);
+    mSpotlightSize->setAccessibleName(tr("Taille de la zone éclairée"));
+    row->addWidget(mSpotlightSize);
+    connect(mSpotlightSize, &QSlider::valueChanged, this, [](int size) {
+        if (auto* cache = spotlight())
+        {
+            cache->setShapeWidth(size);
+            UBApplication::boardController->activeScene()->setModified(true);
+        }
+    });
+
+    auto button = [this, row](const QString& text, const QString& tip) {
+        auto* b = new QToolButton(mSpotlightBar);
+        b->setObjectName("cbTopBtn");
+        b->setText(text);
+        b->setToolTip(tip);
+        b->setCheckable(true);
+        row->addWidget(b);
+        return b;
+    };
+    mSpotlightSquare = button(tr("Carré"), tr("Passer du cercle au carré"));
+    connect(mSpotlightSquare, &QToolButton::clicked, this, [](bool square) {
+        if (auto* cache = spotlight())
+        {
+            cache->setMaskShape(square ? eMaskShap_Rectangle : eMaskShape_Circle);
+            UBApplication::boardController->activeScene()->setModified(true);
+        }
+    });
+    mSpotlightPin = button(tr("Fixer"), tr("Garder la zone éclairée en relevant le stylet"));
+    connect(mSpotlightPin, &QToolButton::clicked, this, [](bool pinned) {
+        if (auto* cache = spotlight())
+            cache->setPinned(pinned);
+    });
+    row->addWidget(hairlineV(mSpotlightBar));
+    auto* close = button(tr("Fermer le projecteur"), tr("Retour au tableau (Échap)"));
+    close->setObjectName("cbBureauBtn");
+    close->setCheckable(false);
+    connect(close, &QToolButton::clicked, this, []() {
+        if (auto scene = UBApplication::boardController->activeScene())
+            scene->closeCache();
+    });
+    auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), mSpotlightBar);
+    connect(escape, &QShortcut::activated, close, &QToolButton::click);
+}
+
+void ClassBoardBoardChrome::refreshSpotlight()
+{
+    auto* cache = mVisible ? spotlight() : nullptr;
+    // À la réouverture d’une page masquée, le premier geste déplace la zone éclairée.
+    if (cache && mSpotlightBar->isHidden())
+        UBDrawingController::drawingController()->setStylusTool(UBStylusTool::Selector);
+    mSpotlightBar->setVisible(cache != nullptr);
+    if (!cache)
+        return;
+
+    const QSignalBlocker block(mSpotlightSize);
+    mSpotlightSize->setValue(cache->shapeWidth());
+    mSpotlightColor->setIcon(swatchIcon(cache->maskColor(), false, ClassBoardTheme::isDark()));
+    mSpotlightSquare->setChecked(cache->maskshape() == eMaskShap_Rectangle);
+    mSpotlightPin->setChecked(cache->isPinned());
+    mSpotlightBar->adjustSize();
+    mSpotlightBar->move(mArea.center().x() - mSpotlightBar->width() / 2,
+                        mModeBar->geometry().bottom() + 12);
+    mSpotlightBar->raise();
 }
 
 QFrame* ClassBoardBoardChrome::createPill(const QString& name, int radius)
@@ -532,7 +641,7 @@ void ClassBoardBoardChrome::applyStyles()
         QFrame#cbToolRail {
             background: %1; border: 1px solid %2; border-radius: 23px;
         }
-        QFrame#cbToolPopover {
+        QFrame#cbSpotlightBar, QFrame#cbToolPopover {
             background: %1; border: 1px solid %2; border-radius: 20px;
         }
         QLabel { background: transparent; color: %3; }
@@ -605,7 +714,7 @@ void ClassBoardBoardChrome::applyStyles()
     )").arg(surface, border, text, muted, hover, accent, accentSoft, primaryBg, primaryHover)
        .arg(clearBg, clearFg);
 
-    for (QFrame* pill : {mDocumentBar, mModeBar, mToolRail, mToolPopover, mZoomBar, mPageBar})
+    for (QFrame* pill : {mDocumentBar, mModeBar, mToolRail, mToolPopover, mZoomBar, mPageBar, mSpotlightBar})
     {
         pill->setStyleSheet(sharedPill);
         if (auto* shadow = qobject_cast<QGraphicsDropShadowEffect*>(pill->graphicsEffect()))
@@ -715,6 +824,7 @@ void ClassBoardBoardChrome::place(const QRect& area)
     mToolRail->move(railX, railY);
 
     placeToolPopover();
+    refreshSpotlight();
     placeBackgroundPopover();
     placeToolsDrawer();
     raiseAll();
@@ -778,6 +888,7 @@ QRect ClassBoardBoardChrome::leftFreeArea() const
 void ClassBoardBoardChrome::setVisible(bool visible)
 {
     mVisible = visible;
+    refreshSpotlight();
     mNavigation->setVisible(visible);
     if (visible)
         mNavigation->refresh(UBApplicationController::Board, mCompact);

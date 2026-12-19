@@ -33,6 +33,7 @@ class QModelIndex;
 class QLabel;
 class QPushButton;
 class QToolButton;
+class QSlider;
 class QWidget;
 
 class ClassBoardWorkspace;
@@ -91,6 +92,8 @@ private:
     void applyStyles();
     void rebuildToolIcons();
     void placeToolPopover();
+    void buildSpotlightBar();
+    void refreshSpotlight();
     void placeBackgroundPopover();
     void placeToolsDrawer();
     void closePopovers();
@@ -110,6 +113,12 @@ private:
     QFrame* mToolPopover = nullptr;
     QFrame* mZoomBar = nullptr;
     QFrame* mPageBar = nullptr;
+
+    QFrame* mSpotlightBar = nullptr;
+    QToolButton* mSpotlightColor = nullptr;
+    QToolButton* mSpotlightSquare = nullptr;
+    QToolButton* mSpotlightPin = nullptr;
+    QSlider* mSpotlightSize = nullptr;
 
     ClassBoardBackgroundPopover* mBackgroundPopover = nullptr;
     ClassBoardToolsDrawer* mToolsDrawer = nullptr;

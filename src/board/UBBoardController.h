@@ -183,7 +183,7 @@ class UBBoardController : public UBDocumentContainer
         UBGraphicsItem *duplicateItem(UBItem *item);
         void deleteScene(int index);
 
-        bool cacheIsVisible() const {return mCacheWidgetIsEnabled;}
+        bool cacheIsVisible() const; // ClassBoard : dépend de la page active.
 
         QString actionGroupText() const { return mActionGroupText;}
         QString actionUngroupText() const { return mActionUngroupText;}
@@ -316,7 +316,6 @@ class UBBoardController : public UBDocumentContainer
         qreal mSystemScaleFactor;
         bool mCleanupDone;
         QMap<QAction*, QPair<QString, QString> > mActionTexts;
-        bool mCacheWidgetIsEnabled;
         QGraphicsItem* mLastCreatedItem;
         int mDeletingSceneIndex;
         int mMovingSceneIndex;

@@ -103,7 +103,6 @@ UBBoardController::UBBoardController(UBMainWindow* mainWindow)
     , mIsClosing(false)
     , mSystemScaleFactor(1.0)
     , mCleanupDone(false)
-    , mCacheWidgetIsEnabled(false)
     , mDeletingSceneIndex(-1)
     , mMovingSceneIndex(-1)
     , mActionGroupText(tr("Group"))
@@ -2290,8 +2289,12 @@ void UBBoardController::notifyCache(bool visible)
 {
     if(visible)
         emit cacheEnabled();
+}
 
-    mCacheWidgetIsEnabled = visible;
+// ClassBoard : un projecteur sur une autre page ne doit pas intercepter le stylet.
+bool UBBoardController::cacheIsVisible() const
+{
+    return mActiveScene && mActiveScene->activeCache();
 }
 
 void UBBoardController::updatePageSizeState()

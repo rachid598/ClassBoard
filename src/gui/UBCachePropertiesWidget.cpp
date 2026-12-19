@@ -42,8 +42,6 @@
 
 #include "core/memcheck.h"
 
-static QVector<UBGraphicsCache*> mCaches;
-
 UBCachePropertiesWidget::UBCachePropertiesWidget(QWidget *parent, const char *name):UBDockPaletteWidget(parent)
   , mpLayout(NULL)
   , mpCachePropertiesLabel(NULL)
@@ -238,17 +236,9 @@ UBCachePropertiesWidget::~UBCachePropertiesWidget()
 
 void UBCachePropertiesWidget::onCloseClicked()
 {
-    if(!mCaches.empty())
-    {
-        // Remove the current cache from the list
-        mCaches.remove(mCaches.indexOf(mpCurrentCache));
-
-        // Remove the cache from the board
-        UBApplication::boardController->activeScene()->removeItem(mpCurrentCache);
-        mpCurrentCache = NULL;
-
-        emit hideTab(this);
-    }
+    // ClassBoard : le projecteur appartient à sa page, y compris après sa fermeture.
+    if (auto scene = UBApplication::boardController->activeScene())
+        scene->closeCache();
 }
 
 void UBCachePropertiesWidget::updateCacheColor(QColor color)
@@ -327,11 +317,6 @@ void UBCachePropertiesWidget::updateCurrentCache()
                 setEnabled(true);
                 emit showTab(this);
                 mpCurrentCache = dynamic_cast<UBGraphicsCache*>(it);
-                if((NULL != mpCurrentCache) && (!mCaches.contains(mpCurrentCache)))
-                {
-                    mCaches.append(mpCurrentCache);
-                }
-
                 // Update the values of the cache properties
                 mpSizeSlider->setValue(mpCurrentCache->shapeWidth());
                 updateCacheColor(mpCurrentCache->maskColor());

@@ -39,9 +39,9 @@
 #include "core/memcheck.h"
 
 UBGraphicsCache::UBGraphicsCache() : QGraphicsRectItem()
-  , mMaskColor(Qt::black)
+  , mMaskColor(QColor(21, 31, 57, 214)) // ClassBoard : fond ardoise translucide
   , mMaskShape(eMaskShape_Circle)
-  , mShapeWidth(100)
+  , mShapeWidth(180)
   , mDrawMask(false)
 {
     // Get the board size and pass it to the shape
@@ -118,7 +118,7 @@ void UBGraphicsCache::paint(QPainter *painter, const QStyleOptionGraphicsItem *o
     QPainterPath path;
     path.addRect(rect());
 
-    if(mDrawMask)
+    if (mDrawMask || mPinned) // ClassBoard : afficher aussi la zone à la réouverture.
     {
         if(eMaskShape_Circle == mMaskShape)
         {
@@ -132,6 +132,23 @@ void UBGraphicsCache::paint(QPainter *painter, const QStyleOptionGraphicsItem *o
     }
 
     painter->drawPath(path);
+}
+
+// ClassBoard : conserver aussi le fonctionnement historique par pression continue.
+void UBGraphicsCache::setPinned(bool pinned)
+{
+    mPinned = pinned;
+    mDrawMask = pinned;
+    update();
+}
+
+void UBGraphicsCache::focusAt(const QPointF& point)
+{
+    mShapePos = point;
+    mDrawMask = mPinned;
+    mOldShapeWidth = mShapeWidth;
+    mOldShapePos = point;
+    update();
 }
 
 void UBGraphicsCache::mousePressEvent(QGraphicsSceneMouseEvent *event)
@@ -159,7 +176,7 @@ void UBGraphicsCache::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 void UBGraphicsCache::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 {
     Q_UNUSED(event);
-    mDrawMask = false;
+    mDrawMask = mPinned; // ClassBoard
 
     // Note: if refresh issues occure, replace the following 3 lines by: update();
     update(updateRect(event->pos()));
@@ -175,6 +192,7 @@ int UBGraphicsCache::shapeWidth()
 void UBGraphicsCache::setShapeWidth(int width)
 {
     mShapeWidth = width;
+    mOldShapeWidth = width; // ClassBoard : invalider la bonne surface au prochain déplacement.
     update();
 }
 

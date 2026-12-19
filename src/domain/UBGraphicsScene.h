@@ -245,6 +245,9 @@ class UBGraphicsScene: public UBCoreGraphicsScene, public UBItem, public std::en
         void addMask(const QPointF &center = QPointF());
         void addCache();
         UBGraphicsCache* graphicsCache();
+        // ClassBoard : consulter le projecteur de la page sans en créer un.
+        UBGraphicsCache* activeCache() const;
+        void closeCache();
 
         bool isSnapping() const;
         QPointF snap(const QPointF& point, double* force = nullptr, std::optional<QPointF> proposedPoint = {}, QPointF* gridSnapPoint = nullptr) const;

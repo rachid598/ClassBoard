@@ -63,6 +63,11 @@ public:
     int shapeWidth();
     void setShapeWidth(int width);
 
+    // ClassBoard : garder la zone éclairée après avoir relevé le stylet.
+    void focusAt(const QPointF& point);
+    void setPinned(bool pinned);
+    bool isPinned() const { return mPinned; }
+
 protected:
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget);
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event);
@@ -75,7 +80,8 @@ private:
     int mShapeWidth;
     bool mDrawMask;
     QPointF mShapePos;
-    int mOldShapeWidth;
+    int mOldShapeWidth = 0;
+    bool mPinned = true; // ClassBoard
     QPointF mOldShapePos;
 
     void init();
