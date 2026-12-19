@@ -322,6 +322,11 @@ void UBDesktopAnnotationController::eraseDesktopAnnotations()
     if (mTransparentDrawingScene)
     {
         mTransparentDrawingScene->clearContent(UBGraphicsScene::clearAnnotations);
+#ifdef UB_REQUIRES_MASK_UPDATE
+        // ClassBoard : supprimer aussi la zone de clic laissée par le tracé.
+        if (UBDrawingController::drawingController()->stylusTool() == UBStylusTool::Selector)
+            refreshMask();
+#endif
     }
 }
 
@@ -336,8 +341,14 @@ void UBDesktopAnnotationController::undoDesktopAnnotation()
         if (item && item->type() == UBGraphicsStrokesGroup::Type && !item->parentItem())
         {
             mTransparentDrawingScene->removeItem(item);
-            delete item;
+            // ClassBoard : retirer le groupe du registre de destruction de la scène.
+            mTransparentDrawingScene->deleteItem(item);
             mTransparentDrawingScene->update();
+#ifdef UB_REQUIRES_MASK_UPDATE
+            // ClassBoard : supprimer aussi la zone de clic laissée par le tracé.
+            if (UBDrawingController::drawingController()->stylusTool() == UBStylusTool::Selector)
+                refreshMask();
+#endif
             return;
         }
     }
@@ -991,10 +1002,8 @@ void UBDesktopAnnotationController::updateMask(bool bTransparent)
 
             if(pCrntItem->isVisible() && pCrntItem->type() == UBGraphicsPolygonItem::Type)
             {
-                QPainterPath crntPath = pCrntItem->shape();
-                QRectF rect = crntPath.boundingRect();
-
-                annotationPainter.drawRect(rect);
+                // ClassBoard : laisser les clics traverser l’intérieur d’un tracé fermé.
+                annotationPainter.drawPath(pCrntItem->mapToScene(pCrntItem->shape()));
             }
         }
 
