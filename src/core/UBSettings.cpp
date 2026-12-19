@@ -822,6 +822,11 @@ UBPageBackground UBSettings::pageBackground()
 {
     QString val = value("Board/PageBackground", 0).toString();
 
+    // ClassBoard : les anciens réglages "ruled" gardent le comportement régional.
+    if (val == "dots") return UBPageBackground::cbDots;
+    if (val == "staves") return UBPageBackground::cbStaves;
+    if (val == "lines") return UBPageBackground::cbLines;
+    if (val == "seyes") return UBPageBackground::cbSeyes;
     if (val == "crossed")
         return UBPageBackground::crossed;
     else if (val == "ruled")
@@ -846,7 +851,12 @@ void UBSettings::setPageBackground(UBPageBackground background)
 {
     QString val;
 
-    if (background == UBPageBackground::crossed)
+    // ClassBoard : retenir le choix pour les pages suivantes.
+    if (background == UBPageBackground::cbDots) val = "dots";
+    else if (background == UBPageBackground::cbStaves) val = "staves";
+    else if (background == UBPageBackground::cbLines) val = "lines";
+    else if (background == UBPageBackground::cbSeyes) val = "seyes";
+    else if (background == UBPageBackground::crossed)
         val = "crossed";
     else if (background == UBPageBackground::ruled)
         val = "ruled";

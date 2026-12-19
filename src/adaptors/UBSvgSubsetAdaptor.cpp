@@ -535,6 +535,12 @@ void UBSvgSubsetAdaptor::UBSvgSubsetReader::processElement()
             else
                 bg = UBPageBackground::plain;
 
+            // ClassBoard : attribut SVG facultatif, ignoré par les anciennes versions.
+            const auto paper = mXmlReader.attributes().value("data-classboard-paper").toString();
+            if (paper == "dots") bg = UBPageBackground::cbDots;
+            else if (paper == "staves") bg = UBPageBackground::cbStaves;
+            else if (paper == "lines") bg = UBPageBackground::cbLines;
+            else if (paper == "seyes") bg = UBPageBackground::cbSeyes;
             mScene->setBackground(darkBackground, bg);
 
             auto pageNominalSize = mXmlReader.attributes().value(mNamespaceUri, "nominal-size");
@@ -1220,7 +1226,14 @@ void UBSvgSubsetAdaptor::UBSvgSubsetWriter::writeSvgElement(std::shared_ptr<UBDo
     mXmlWriter.writeAttribute(UBSettings::uniboardDocumentNamespaceUri, "dark-background", mScene->isDarkBackground() ? xmlTrue : xmlFalse);
 
     bool crossedBackground = mScene->pageBackground() == UBPageBackground::crossed;
-    bool ruledBackground = mScene->pageBackground() == UBPageBackground::ruled;
+    // ClassBoard : repli uni ou ligné pour les lecteurs OpenBoard.
+    const auto kind = mScene->pageBackground();
+    bool ruledBackground = kind == UBPageBackground::ruled || kind == UBPageBackground::cbLines ||
+                           kind == UBPageBackground::cbSeyes;
+    if (kind == UBPageBackground::cbDots) mXmlWriter.writeAttribute("data-classboard-paper", "dots");
+    else if (kind == UBPageBackground::cbStaves) mXmlWriter.writeAttribute("data-classboard-paper", "staves");
+    else if (kind == UBPageBackground::cbLines) mXmlWriter.writeAttribute("data-classboard-paper", "lines");
+    else if (kind == UBPageBackground::cbSeyes) mXmlWriter.writeAttribute("data-classboard-paper", "seyes");
 
     mXmlWriter.writeAttribute(UBSettings::uniboardDocumentNamespaceUri, "crossed-background", crossedBackground ? xmlTrue : xmlFalse);
     mXmlWriter.writeAttribute(UBSettings::uniboardDocumentNamespaceUri, "ruled-background", ruledBackground ? xmlTrue : xmlFalse);

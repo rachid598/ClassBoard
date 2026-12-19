@@ -20,6 +20,7 @@
  */
 
 #include "ClassBoardBackgroundPopover.h"
+#include "core/UBSettings.h"
 
 #include "ClassBoardTheme.h"
 
@@ -55,12 +56,15 @@ ClassBoardBackgroundPopover::ClassBoardBackgroundPopover(QWidget* parent)
 
     struct Def { bool dark; UBPageBackground kind; QString label; };
     const QList<Def> defs = {
-        {false, UBPageBackground::plain,   tr("Blanc")},
-        {false, UBPageBackground::crossed, tr("Quadrillé")},
-        {false, UBPageBackground::ruled,   tr("Seyès")},
-        {true,  UBPageBackground::plain,   tr("Ardoise")},
-        {true,  UBPageBackground::crossed, tr("Quadr. noir")},
-        {true,  UBPageBackground::ruled,   tr("Seyès noir")},
+        {false, UBPageBackground::plain,    tr("Uni")},
+        {false, UBPageBackground::cbDots,   tr("Pointillé")},
+        {false, UBPageBackground::crossed,  tr("Quadrillé")},
+        {false, UBPageBackground::cbSeyes,  tr("Seyès")},
+        {false, UBPageBackground::cbLines,  tr("Ligné")},
+        {false, UBPageBackground::cbStaves, tr("Portées")},
+        {true,  UBPageBackground::plain,    tr("Ardoise")},
+        {true,  UBPageBackground::crossed,  tr("Quadrillé")},
+        {true,  UBPageBackground::cbSeyes,  tr("Seyès")},
     };
 
     for (int i = 0; i < defs.size(); ++i)
@@ -159,7 +163,22 @@ QIcon ClassBoardBackgroundPopover::buildPreviewIcon(bool dark, int kind) const
             for (int y = step; y < h; y += step)
                 p.drawLine(0, y, w, y);
         }
-        else if (bg == UBPageBackground::ruled)
+        else if (bg == UBPageBackground::cbDots)
+        {
+            p.setPen(QPen(QColor("#9CAEDF"), 1.8 * scale, Qt::SolidLine, Qt::RoundCap));
+            for (int x = 6 * scale; x < w; x += 9 * scale)
+                for (int y = 6 * scale; y < h; y += 9 * scale)
+                    p.drawPoint(x, y);
+        }
+        else if (bg == UBPageBackground::cbStaves || bg == UBPageBackground::cbLines)
+        {
+            p.setPen(QPen(QColor("#9CAEDF"), 0.9 * scale));
+            const bool music = bg == UBPageBackground::cbStaves;
+            for (int y = 6 * scale; y < h; y += (music ? 26 : 10) * scale)
+                for (int i = 0; i < (music ? 5 : 1); ++i)
+                    p.drawLine(0, y + i * 4 * scale, w, y + i * 4 * scale);
+        }
+        else if (bg == UBPageBackground::cbSeyes)
         {
             // Seyès : lignes fines bleu clair + ligne de base violette + marge rouge discrète
             p.setPen(QPen(dark ? QColor(125, 211, 252, 45) : QColor("#CFE8FF"), 0.8 * scale));
@@ -191,7 +210,9 @@ void ClassBoardBackgroundPopover::syncSelection()
 
     const auto scene = UBApplication::boardController->activeScene();
     const bool dark = scene->isDarkBackground();
-    const int kind = static_cast<int>(scene->pageBackground());
+    int kind = static_cast<int>(scene->pageBackground());
+    if (kind == UBPageBackground::ruled)
+        kind = UBSettings::settings()->isSeyesRuledBackground() ? UBPageBackground::cbSeyes : UBPageBackground::cbLines;
 
     for (const Option& o : mOptions)
     {

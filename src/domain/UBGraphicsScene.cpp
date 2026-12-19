@@ -2522,7 +2522,8 @@ QPointF UBGraphicsScene::snap(const QPointF& point, double* force, std::optional
     snapPoint.setY(point.y() - floorY < gridSize / 2. ? floorY : floorY + gridSize);
 
     // for blank background, use same snapping as for grid
-    if (mPageBackground == UBPageBackground::crossed || mPageBackground == UBPageBackground::plain)
+    if (mPageBackground == UBPageBackground::crossed || mPageBackground == UBPageBackground::plain ||
+        mPageBackground == UBPageBackground::cbDots)
     {
         // x axis
         double floorX = std::floor(point.x () / gridSize) * gridSize;
@@ -2984,9 +2985,28 @@ void UBGraphicsScene::drawBackground(QPainter *painter, const QRectF &rect)
             }
         }
 
-        else if (mPageBackground == UBPageBackground::ruled)
+        // ClassBoard : motifs calculés en coordonnées de la page, y compris en projection et à l'export.
+        else if (mPageBackground == UBPageBackground::cbDots)
         {
-            if(UBSettings::settings()->isSeyesRuledBackground())
+            const qreal step = qMax<qreal>(8, gridSize);
+            painter->setPen(QPen(bgCrossColor, 2.4, Qt::SolidLine, Qt::RoundCap));
+            for (qreal y = std::floor(rect.top() / step) * step; y <= rect.bottom(); y += step)
+                for (qreal x = std::floor(rect.left() / step) * step; x <= rect.right(); x += step)
+                    painter->drawPoint(QPointF(x, y));
+        }
+        else if (mPageBackground == UBPageBackground::cbStaves)
+        {
+            const qreal gap = qMax<qreal>(4, gridSize / 2);
+            const qreal step = 9 * gap;
+            for (qreal y = std::floor(rect.top() / step) * step; y <= rect.bottom(); y += step)
+                for (int line = 0; line < 5; ++line)
+                    painter->drawLine(QLineF(rect.left(), y + line * gap, rect.right(), y + line * gap));
+        }
+        else if (mPageBackground == UBPageBackground::ruled || mPageBackground == UBPageBackground::cbLines ||
+                 mPageBackground == UBPageBackground::cbSeyes)
+        {
+            if (mPageBackground == UBPageBackground::cbSeyes ||
+                (mPageBackground == UBPageBackground::ruled && UBSettings::settings()->isSeyesRuledBackground()))
             {
                 qreal gridSizeSeyes = gridSize * 2; // The grid size must be bigger
                 int nbMarginCase = 1; // a small left margin of one gridSize

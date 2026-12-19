@@ -227,7 +227,9 @@ enum UBPageBackground
 {
     plain = 0,
     crossed,
-    ruled
+    ruled,
+    // ClassBoard : conserver les valeurs historiques des trois types ci-dessus.
+    cbDots, cbStaves, cbLines, cbSeyes
 };
 
 /*
