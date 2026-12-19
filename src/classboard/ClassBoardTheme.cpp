@@ -29,6 +29,7 @@
 
 #include <QApplication>
 #include <QFile>
+#include <QFontDatabase>
 #include <QPainter>
 #include <QPalette>
 #include <QPixmap>
@@ -60,31 +61,36 @@ ClassBoardTheme::Colors ClassBoardTheme::colors()
 
     if (isDark())
     {
-        c.window        = QColor("#181E23");
-        c.surface       = QColor("#232B32");
-        c.surfaceAlt    = QColor("#2D3740");
-        c.border        = QColor("#35424D");
-        c.text          = QColor("#F3F6F9");
-        c.textSecondary = QColor("#9AA8B6");
-        c.accent        = QColor("#60A5FA");
-        c.accentText    = QColor("#0B192C");
-        c.accentSoft    = QColor(96, 165, 250, 42);
+        c.window        = QColor("#141C30");
+        c.surface       = QColor("#212B42");
+        c.surfaceAlt    = QColor("#2D3853");
+        c.border        = QColor("#38445B");
+        c.text          = QColor("#EDF2FF");
+        c.textSecondary = QColor("#A9B5CE");
+        c.accent        = QColor("#ACA6FF");
+        c.accentText    = QColor("#141C30");
+        c.accentSoft    = QColor("#39365F");
         c.danger        = QColor("#FB7185");
     }
     else
     {
-        c.window        = QColor("#F6F7FB");
+        c.window        = QColor("#F5F7FC");
         c.surface       = QColor("#FFFFFF");
-        c.surfaceAlt    = QColor("#F1F4F9");
-        c.border        = QColor("#E6EAF0");
-        c.text          = QColor("#181C25");
-        c.textSecondary = QColor("#647084");
-        c.accent        = QColor("#4F46E5");
+        c.surfaceAlt    = QColor("#F1F3FA");
+        c.border        = QColor("#E2E6F0");
+        c.text          = QColor("#192542");
+        c.textSecondary = QColor("#646F88");
+        c.accent        = QColor("#5341DF");
         c.accentText    = QColor("#FFFFFF");
-        c.accentSoft    = QColor("#EEF2FF");
+        c.accentSoft    = QColor("#EEECFF");
         c.danger        = QColor("#E11D48");
     }
 
+    if (ClassBoardProfile::highContrast())
+    {
+        c.textSecondary = c.text;
+        c.border = isDark() ? QColor("#8595B8") : QColor("#808CA5");
+    }
     return c;
 }
 
@@ -101,7 +107,14 @@ void ClassBoardTheme::apply()
     const bool dark = isDark();
     const Colors c = colors();
 
-    QApplication::setStyle(QStyleFactory::create("fusion"));
+    static const int normal = QFontDatabase::addApplicationFont(":/classboard/ui/Manrope-SemiBold.ttf");
+    static const int heavy = QFontDatabase::addApplicationFont(":/classboard/ui/Manrope-ExtraBold.ttf");
+    Q_UNUSED(normal);
+    Q_UNUSED(heavy);
+    if (QApplication::style()->objectName().compare("fusion", Qt::CaseInsensitive) != 0)
+    {
+        QApplication::setStyle(QStyleFactory::create("fusion"));
+    }
 
     QPalette palette = QApplication::style()->standardPalette();
 
@@ -139,6 +152,51 @@ void ClassBoardTheme::apply()
     if (dark)
         css += "\n" + UBFileSystemUtils::readTextFile(etc + "/ClassBoard-dark.css");
 
+    css += QStringLiteral(R"(
+        QDialog, QMenu, QToolBar, QToolButton, QPushButton, QComboBox,
+        QDialog QLabel, QTreeView, QTabBar, QGroupBox, QCheckBox, QRadioButton {
+            font-family: "Manrope", "Segoe UI", sans-serif; font-size: %9px; font-weight: 600;
+        }
+        QMenu, QDialog, QMessageBox { background: %1; color: %2; }
+        QMenu { padding: 10px; border: 1px solid %3; border-radius: 16px; }
+        QMenu::item { color: %2; border-radius: 10px; padding: 12px 30px 12px 16px; }
+        QMenu::item:selected, QToolButton:checked, QTabBar::tab:selected {
+            background: %4; color: %5;
+        }
+        QMenu::item:disabled { color: %6; }
+        QMenu::separator { height: 1px; margin: 6px; background: %3; }
+        QToolBar, QToolBar QToolBar { background: %1; border: none; spacing: 4px; padding: 4px; }
+        QToolBar QToolButton { font-weight: 600; color: %2; height: 44px; margin: 2px; padding: 3px 8px; border-radius: 12px; }
+        QToolBar QToolButton:hover, QToolButton#cbAction:hover, QPushButton:hover { background: %7; }
+        QToolBar QToolButton:checked, QPushButton:checked { background: %4; color: %5; }
+        QPushButton, QComboBox, QDialog QLineEdit, QLineEdit#ubWebBrowserLineEdit, QSpinBox {
+            background: %1; color: %2; border: 1px solid %3; padding: 6px 12px; min-height: 28px; border-radius: 11px;
+        }
+        QPushButton:default, QPushButton#cbPrimary, QToolButton#cbPrimary {
+            color: white; background: #5644DF; border: none; border-radius: 12px; min-height: 32px;
+            padding: 6px 16px; font-weight: 800;
+        }
+        QPushButton#cbPrimary:hover, QToolButton#cbPrimary:hover { background: #4636CB; }
+        QPushButton:disabled, QToolButton:disabled, QToolBar QToolButton:disabled { color: %6; }
+        QToolButton#cbAction { border: none; border-radius: 12px; padding: 6px; color: %2; }
+        QToolButton#cbAction:checked { color: %5; background: %4; }
+        QTreeView, QListWidget { background: %1; color: %2; border: none; }
+        QTreeView::item { padding: 7px 3px; border-radius: 8px; }
+        QTreeView::item:selected, QTreeView::branch:selected, QListWidget::item:selected {
+            background: %4; color: %5;
+        }
+        QTabWidget::pane { border: 1px solid %3; background: %1; border-radius: 14px; }
+        QTabBar::tab { color: %6; min-height: 30px; border-radius: 10px; }
+        QSlider::sub-page:horizontal { background: %5; }
+        QSlider::handle:horizontal { border-color: %5; }
+        QFrame#cbSheet, QWidget#cbPanel { background: %1; border-radius: 20px; border: 1px solid %3; }
+        QLabel#cbHeading { font-size: 24px; font-weight: 800; color: %2; }
+        QLabel#cbCaption { color: %6; font-size: %9px; }
+        QWidget#cbBase, QDialog#cbSettings { background: %8; }
+        QToolTip { color: %2; background: %1; border: 1px solid %3; padding: 8px; }
+    )").arg(c.surface.name(), c.text.name(), c.border.name(), c.accentSoft.name(), c.accent.name(),
+            c.textSecondary.name(), c.surfaceAlt.name(), c.window.name(),
+            ClassBoardProfile::largeText() ? "17" : "15");
     qApp->setStyleSheet(css);
 }
 

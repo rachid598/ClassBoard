@@ -47,6 +47,8 @@ public:
     static QIcon icon(const QString& name, Style style = Style::Tool, bool withMenuArrow = false,
                       const QColor& color = QColor());
 
+    static QIcon ui(const QString& name, const QColor& color = {}, const QColor& selected = {});
+
     /// Icône bicolore moderne dans une pastille pastel (état normal + actif).
     static QIcon duotoneIcon(const QString& name, const QColor& fgColor, const QColor& bgColor,
                              const QColor& activeFg = QColor(), const QColor& activeBg = QColor());

@@ -261,3 +261,62 @@ void ClassBoardProfile::reset()
     settings.clear();
     settings.sync();
 }
+
+QStringList ClassBoardProfile::toolOrder()
+{
+    const QStringList tools = {"selector", "pen", "marker", "eraser", "text", "shapes", "tools"};
+    QStringList result;
+    for (const QString& id : value("Appearance/ToolOrder").toStringList() + tools)
+    {
+        if (tools.contains(id) && !result.contains(id))
+        {
+            result << id;
+        }
+    }
+    return result;
+}
+
+void ClassBoardProfile::setToolOrder(const QStringList& ids)
+{
+    setValue("Appearance/ToolOrder", ids);
+}
+
+bool ClassBoardProfile::highContrast()
+{
+    return value("Appearance/HighContrast", false).toBool();
+}
+
+void ClassBoardProfile::setHighContrast(bool enabled)
+{
+    setValue("Appearance/HighContrast", enabled);
+}
+
+bool ClassBoardProfile::largeText()
+{
+    return value("Appearance/LargeText", false).toBool();
+}
+
+void ClassBoardProfile::setLargeText(bool enabled)
+{
+    setValue("Appearance/LargeText", enabled);
+}
+
+bool ClassBoardProfile::coloredTools()
+{
+    return value("Appearance/ColoredTools", true).toBool();
+}
+
+void ClassBoardProfile::setColoredTools(bool enabled)
+{
+    setValue("Appearance/ColoredTools", enabled);
+}
+
+bool ClassBoardProfile::showTitle()
+{
+    return value("Appearance/ShowTitle", true).toBool();
+}
+
+void ClassBoardProfile::setShowTitle(bool enabled)
+{
+    setValue("Appearance/ShowTitle", enabled);
+}

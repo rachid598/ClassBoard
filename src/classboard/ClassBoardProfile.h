@@ -79,6 +79,17 @@ public:
     static bool showToolLabels();
     static void setShowToolLabels(bool show);
 
+    static QStringList toolOrder();
+    static void setToolOrder(const QStringList& ids);
+    static bool highContrast();
+    static void setHighContrast(bool enabled);
+    static bool largeText();
+    static void setLargeText(bool enabled);
+    static bool coloredTools();
+    static void setColoredTools(bool enabled);
+    static bool showTitle();
+    static void setShowTitle(bool enabled);
+
     // --- Langue ------------------------------------------------------------
     /// Code de langue de l'interface (ex. "fr", "en"). Vide = français par défaut.
     static QString interfaceLanguage();

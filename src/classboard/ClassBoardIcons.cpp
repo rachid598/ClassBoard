@@ -134,6 +134,20 @@ QIcon ClassBoardIcons::icon(const QString& name, Style style, bool withMenuArrow
     return icon;
 }
 
+QIcon ClassBoardIcons::ui(const QString& name, const QColor& color, const QColor& selected)
+{
+    const auto c = ClassBoardTheme::colors();
+    const QString path = QStringLiteral(":/classboard/ui/%1.svg").arg(name);
+    const auto normal = ClassBoardTheme::tintedIcon(path, color.isValid() ? color : c.text);
+    QIcon result = normal;
+    const auto active = ClassBoardTheme::tintedIcon(path, selected.isValid() ? selected : c.accent);
+    for (const QSize& size : active.availableSizes())
+    {
+        result.addPixmap(active.pixmap(size), QIcon::Normal, QIcon::On);
+    }
+    return result;
+}
+
 QIcon ClassBoardIcons::duotoneIcon(const QString& name, const QColor& fgColor, const QColor& bgColor,
                                    const QColor& activeFg, const QColor& activeBg)
 {
@@ -288,5 +302,10 @@ void ClassBoardIcons::applyToMainWindow(UBMainWindow* w)
     w->actionAddToWorkingDocument->setIcon(icon("add", Style::Toolbar));
     w->actionDocumentAdd->setIcon(icon("add", Style::Toolbar));
     w->actionDocumentTools->setIcon(icon("tools", Style::Toolbar));
-    w->actionPreferences->setIcon(icon("menu", Style::Toolbar));
+    w->actionPreferences->setIcon(ui("settings"));
+    w->actionPreferences->setText(QObject::tr("Paramètres"));
+    w->actionAddDocumentToFavorites->setIcon(ui("star", ClassBoardTheme::colors().text, QColor("#CD850D")));
+    w->actionPodcast->setIcon(ui("video"));
+    w->actionMultiScreen->setIcon(ui("desktop"));
+    w->actionHintsAndTips->setIcon(ui("help"));
 }
