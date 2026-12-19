@@ -226,6 +226,42 @@
         <source>Supprimer la page %1 de ce cours ?</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Couleur et opacité du masque</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couleur du projecteur</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Taille de la zone éclairée</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Carré</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Passer du cercle au carré</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fixer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Garder la zone éclairée en relevant le stylet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fermer le projecteur</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Retour au tableau (Échap)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ClassBoardCourses</name>
