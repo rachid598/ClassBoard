@@ -216,6 +216,14 @@ void ClassBoardTheme::apply()
         QListWidget#cbFolders::item { height: 44px; border-radius: 12px; padding-left: 8px; }
         QListWidget#cbFolders::item:hover { background: %7; }
         QListWidget#cbFolders::item:selected { background: %4; color: %5; }
+        QLabel#cbPanelTitle { color: %2; font-family: "Manrope"; font-size: 19px; font-weight: 800; padding-left: 9px; }
+        QListView#FeatureList, QListView#PathList { background: %1; color: %2; border: 0; font-family: "Manrope"; font-size: 14px; }
+        QListView#FeatureList::item, QToolButton#cbCaptureChoice {
+            background: %1; color: %2; border-radius: 14px; margin: 3px; border: 1px solid %3;
+        }
+        QListView#FeatureList::item:hover, QListView#FeatureList::item:selected, QToolButton#cbCaptureChoice:hover {
+            background: %4; border: 1px solid %5; color: %5;
+        }
         QListWidget#cbCards { background: %8; border: 0; }
         QToolTip { color: %2; background: %1; border: 1px solid %3; padding: 8px; }
     )").arg(c.surface.name(), c.text.name(), c.border.name(), c.accentSoft.name(), c.accent.name(),

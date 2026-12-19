@@ -29,6 +29,7 @@
 #include <QAction>
 
 #include "UBFeaturesActionBar.h"
+#include "classboard/ClassBoardIcons.h" // ClassBoard : bibliothèque
 #include "core/memcheck.h"
 #include "gui/UBFeaturesWidget.h"
 
@@ -54,18 +55,18 @@ UBFeaturesActionBar::UBFeaturesActionBar( UBFeaturesController *controller, QWid
     , mpNewFolderBtn(NULL)
 {
     setObjectName(name);
-    setStyleSheet(QString("background: #EEEEEE; border-radius : 10px; border : 2px solid #999999;"));
+    // ClassBoard : couleur du panneau et du champ de recherche selon le thème.
 
     setAcceptDrops(true);
 
     mButtonGroup = new QButtonGroup(this);
     mSearchBar = new QLineEdit(this);
-    mSearchBar->setStyleSheet(QString("background-color:white; border-radius : 10px; padding : 2px;"));
+    mSearchBar->setObjectName("cbSearch");
 
     mLayout = new QHBoxLayout();
     setLayout(mLayout);
 
-    setMaximumHeight(ACTIONBAR_HEIGHT);
+    setFixedHeight(62); // ClassBoard : conserver une zone de saisie tactile.
 
     // Create the actions
     mpAddToFavoritesAction = new QAction(QPixmap(":/images/addToFavorites.png"), tr("Add to favorites"), this);
@@ -76,6 +77,13 @@ UBFeaturesActionBar::UBFeaturesActionBar( UBFeaturesController *controller, QWid
     mpDeleteAction = new QAction(QIcon(":/images/libpalette/miniTrash.png"), tr("Delete"), this);
     mpCloseAction = new QAction(QIcon(":/images/close.svg"), tr("Back to folder"), this);
     mpNewFolderAction = new QAction(QIcon(":/images/libpalette/miniNewFolder.png"), tr("Create new folder"), this);
+
+    // ClassBoard : mêmes commandes que dans le menu et la galerie.
+    mpNewFolderAction->setIcon(ClassBoardIcons::ui("newfolder", QColor("#8174EA")));
+    mpDeleteAction->setIcon(ClassBoardIcons::ui("trash", QColor("#DA4460")));
+    mpCloseAction->setIcon(ClassBoardIcons::ui("previous", QColor("#8174EA")));
+    mpAddToFavoritesAction->setIcon(ClassBoardIcons::ui("star", QColor("#CD850D")));
+    mpRemoveFromFavoritesAction->setIcon(ClassBoardIcons::ui("star", QColor("#DA4460")));
 
     // Create the buttons
     mpAddToFavoritesBtn = new UBActionButton(this, mpAddToFavoritesAction);

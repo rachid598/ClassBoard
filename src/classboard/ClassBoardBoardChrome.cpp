@@ -1129,13 +1129,5 @@ void ClassBoardBoardChrome::showPages()
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
         board->deleteScene(board->activeSceneIndex());
     if (choice == manage)
-    {
-        auto* palette = board->paletteManager()->leftPalette();
-        palette->setVisible(!palette->isVisible());
-        if (palette->isVisible())
-        {
-            palette->showTabWidget(0);
-            palette->raise();
-        }
-    }
+        ClassBoardWorkspace::togglePanel(board->paletteManager()->leftPalette());
 }

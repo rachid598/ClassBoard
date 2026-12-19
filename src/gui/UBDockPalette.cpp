@@ -32,6 +32,7 @@
 #include <QPainterPath>
 
 #include "UBDockPalette.h"
+#include "classboard/ClassBoardIcons.h" // ClassBoard : poignées des volets
 
 #include "frameworks/UBPlatformUtils.h"
 
@@ -663,7 +664,14 @@ void UBTabDockPalette::paintEvent(QPaintEvent *)
         }
 
         painter.drawPath(path);
-        painter.drawPixmap(2, yFrom + 2, width() - 4, TABSIZE - 4, iconPixmap);
+        // ClassBoard : garder les fonctions de redimensionnement et de repli.
+        if (pCrntWidget && (pCrntWidget->name() == "PageNavigator" || pCrntWidget->name() == "FeaturesWidget"))
+        {
+            const bool pages = pCrntWidget->name() == "PageNavigator";
+            ClassBoardIcons::ui(pages ? "pages" : "library").paint(&painter, QRect(3, yFrom + 14, width() - 6, 22));
+        }
+        else
+            painter.drawPixmap(2, yFrom + 2, width() - 4, TABSIZE - 4, iconPixmap);
         yFrom += (TABSIZE + dock->tabSpacing());
         painter.restore();
     }

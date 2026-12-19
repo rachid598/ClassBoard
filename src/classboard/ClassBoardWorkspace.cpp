@@ -35,6 +35,12 @@
 #include "document/UBDocumentController.h"
 #include "gui/UBMainWindow.h"
 #include "gui/UBRightPalette.h"
+#include "gui/UBLeftPalette.h"
+#include "gui/UBActionPalette.h"
+
+#include <QLabel>
+#include <QLineEdit>
+#include <QListView>
 
 #include <QHBoxLayout>
 #include <QMenu>
@@ -100,8 +106,78 @@ void ClassBoardWorkspace::refresh(int mode, bool compact)
     adjustSize();
 }
 
+void ClassBoardWorkspace::togglePanel(UBDockPalette* panel)
+{
+    if (panel->isVisible() && panel->width() > 0)
+    {
+        panel->setVisible(false);
+        return;
+    }
+    panel->showTabWidget(0);
+    panel->setVisible(true);
+    const int preferredWidth = panel->paletteType() == eUBDockPaletteType_RIGHT ? 446 : 316;
+    if (!panel->width() || (panel->width() < preferredWidth && !panel->property("cbOpened").toBool()))
+        panel->resize(preferredWidth, panel->height());
+    panel->setProperty("cbOpened", true);
+    panel->raise();
+}
+
 void ClassBoardWorkspace::install()
 {
+    auto* palettes = UBApplication::boardController->paletteManager();
+    auto* chrome = palettes->chrome();
+    auto setupPanel = [chrome](UBDockPalette* panel, const QString& title) {
+        auto* layout = qobject_cast<QVBoxLayout*>(panel->layout());
+        if (!layout)
+            return;
+        auto* row = new QHBoxLayout;
+        auto* heading = new QLabel(title);
+        heading->setObjectName("cbPanelTitle");
+        auto* close = button(panel, "close", tr("Fermer"));
+        row->addWidget(heading, 1);
+        row->addWidget(close);
+        layout->insertLayout(0, row);
+        connect(close, &QToolButton::clicked, panel, [panel]() { panel->setVisible(false); });
+        auto theme = [panel, close]() {
+            close->setIcon(ClassBoardIcons::ui("close"));
+            panel->setBackgroundBrush(ClassBoardTheme::colors().surface);
+        };
+        connect(chrome, &ClassBoardBoardChrome::profileChanged, panel, theme);
+        theme();
+    };
+    setupPanel(palettes->rightPalette(), tr("Bibliothèque"));
+    setupPanel(palettes->leftPalette(), tr("Pages du cours"));
+
+    // Le moteur conserve ses modèles, les sélections et le glisser-déposer.
+    auto* library = palettes->featuresWidget();
+    auto* list = library->findChild<QListView*>("FeatureList");
+    if (list)
+    {
+        list->setGridSize(QSize(qMax(122, list->iconSize().width() + 30), list->iconSize().height() + 49));
+        list->setMouseTracking(true);
+    }
+    if (auto* search = library->findChild<QLineEdit*>("cbSearch"))
+        search->setPlaceholderText(tr("Rechercher un support"));
+    auto* capture = palettes->addItemPalette();
+    capture->setButtonIconSize(QSize(32, 32));
+    capture->setClosable(false);
+    auto* dismiss = button(capture, "close", tr("Annuler"));
+    capture->layout()->addWidget(dismiss);
+    connect(dismiss, &QToolButton::clicked, capture, &UBActionPalette::close);
+    for (auto* a : capture->actions())
+    {
+        auto* b = capture->getButtonFromAction(a);
+        b->setObjectName("cbCaptureChoice");
+        b->setStyleSheet(QString());
+        b->setMinimumSize(149, 84);
+    }
+    auto captureTheme = [capture, dismiss]() {
+        capture->setBackgroundBrush(ClassBoardTheme::colors().surface);
+        dismiss->setIcon(ClassBoardIcons::ui("close"));
+    };
+    connect(chrome, &ClassBoardBoardChrome::profileChanged, capture, captureTheme);
+    captureTheme();
+
     auto* w = UBApplication::mainWindow;
     new ClassBoardCourses(UBApplication::documentController->mainWidget());
     auto* header = new QFrame(w);
@@ -203,13 +279,7 @@ void ClassBoardWorkspace::populate(QMenu* menu)
     });
     item("library", tr("Bibliothèque"), [w]() {
         w->actionBoard->trigger();
-        auto* pane = UBApplication::boardController->paletteManager()->rightPalette();
-        pane->setVisible(!pane->isVisible());
-        if (pane->isVisible())
-        {
-            pane->showTabWidget(0);
-            pane->raise();
-        }
+        togglePanel(UBApplication::boardController->paletteManager()->rightPalette());
     });
     item("capture", tr("Capturer une zone"), [w]() { w->actionBoard->trigger(); w->actionCapture->trigger(); });
     item("video", tr("Enregistrer l’écran"), [w]() { w->actionPodcast->trigger(); })

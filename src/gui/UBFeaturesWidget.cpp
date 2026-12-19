@@ -32,6 +32,7 @@
 #include <QWidget>
 
 #include "UBFeaturesWidget.h"
+#include "classboard/ClassBoardIcons.h" // ClassBoard : catégories de la bibliothèque
 #include "frameworks/UBFileSystemUtils.h"
 #include "core/UBApplication.h"
 #include "core/UBDownloadManager.h"
@@ -56,7 +57,7 @@ UBFeaturesWidget::UBFeaturesWidget(QWidget *parent, const char *name)
     mName = "FeaturesWidget";
     mVisibleState = true;
 
-    SET_STYLE_SHEET();
+    // ClassBoard : les listes et les contrôles héritent du thème de la bibliothèque.
 
     mIconToLeft = QPixmap(":images/library_open.png");
     mIconToRight = QPixmap(":images/library_close.png");
@@ -483,7 +484,7 @@ void UBFeaturesListView::dropEvent( QDropEvent *event )
 void UBFeaturesListView::thumbnailSizeChanged( int value )
 {
     setIconSize(QSize(value, value));
-    setGridSize(QSize(value + 20, value + 20 ));
+    setGridSize(QSize(qMax(122, value + 30), value + 49)); // ClassBoard : place des libellés
 
     UBSettings::settings()->featureSliderPosition->set(value);
 }
@@ -524,7 +525,7 @@ void UBFeaturesNavigatorWidget::setSliderPosition(int pValue)
 UBFeaturesCentralWidget::UBFeaturesCentralWidget(QWidget *parent) : QWidget(parent)
 {
     setObjectName("UBFeaturesCentralWidget");
-    SET_STYLE_SHEET();
+    // ClassBoard : les listes et les contrôles héritent du thème de la bibliothèque.
 
     QVBoxLayout *mLayout = new QVBoxLayout(this);
     setLayout(mLayout);
@@ -795,7 +796,7 @@ UBFeaturesWebView::UBFeaturesWebView(QWidget* parent, const char* name):QWidget(
 {
     setObjectName(name);
 
-    SET_STYLE_SHEET();
+    // ClassBoard : les listes et les contrôles héritent du thème de la bibliothèque.
 
     mpLayout = new QVBoxLayout();
     setLayout(mpLayout);
@@ -1128,7 +1129,10 @@ QVariant UBFeaturesModel::data(const QModelIndex &index, int role) const
     }
 
     else if (role == Qt::DecorationRole) {
-        return QIcon( QPixmap::fromImage(featuresList->at(index.row()).getThumbnail()));
+        // ClassBoard : seules les catégories reçoivent une icône de navigation.
+        const auto& feature = featuresList->at(index.row());
+        const auto icon = ClassBoardIcons::library(feature.getFullVirtualPath());
+        return icon.isNull() ? QIcon(QPixmap::fromImage(feature.getThumbnail())) : icon;
 
     } else if (role == Qt::UserRole) {
         return featuresList->at(index.row()).getVirtualPath();
@@ -1531,7 +1535,12 @@ void UBFeaturesPathItemDelegate::paint( QPainter *painter, const QStyleOptionVie
     {
         painter->drawPixmap( rect.left() - 10, rect.center().y() - 5, *arrowPixmap );
     }
-    painter->drawImage( rect.left() + 5, rect.center().y() - 5, feature.getThumbnail().scaledToHeight( 30, Qt::SmoothTransformation ) );
+    // ClassBoard : reprendre les catégories du volet dans le chemin courant.
+    const auto icon = ClassBoardIcons::library(feature.getFullVirtualPath());
+    if (!icon.isNull())
+        icon.paint(painter, QRect(rect.left() + 6, rect.top() + 2, 32, 32));
+    else
+        painter->drawImage(rect.left() + 5, rect.top() + 3, feature.getThumbnail().scaledToHeight(30, Qt::SmoothTransformation));
 }
 
 UBFeaturesPathItemDelegate::~UBFeaturesPathItemDelegate()

@@ -134,6 +134,29 @@ QIcon ClassBoardIcons::icon(const QString& name, Style style, bool withMenuArrow
     return icon;
 }
 
+QIcon ClassBoardIcons::library(const QString& path)
+{
+    static const QHash<QString, QIcon> icons = [] {
+        QHash<QString, QIcon> result;
+        auto add = [&](const QString& name, const QString& key, const QColor& fg, const QColor& bg) {
+            result.insert("/root" + name, ClassBoardTheme::duotoneIcon(
+                ":/classboard/ui/" + key + ".svg", fg, bg, 64, 17));
+        };
+        add("", "home", "#5341DF", "#EBE9FF");
+        add("/Audios", "audio", "#285EDA", "#DFECFF");
+        add("/Movies", "video", "#B8590D", "#FFEAD6");
+        add("/Pictures", "image", "#7536CC", "#F1E5FF");
+        add("/Interactivities", "play", "#087867", "#D5F6ED");
+        add("/Applications", "tools", "#5341DF", "#EBE9FF");
+        add("/Shapes", "shapes", "#097A82", "#D6F5F6");
+        add("/Favorites", "star", "#A56408", "#FFF2CE");
+        add("/Web search", "search", "#285EDA", "#DFECFF");
+        add("/Trash", "trash", "#BC2449", "#FFE1E9");
+        return result;
+    }();
+    return icons.value(path);
+}
+
 QIcon ClassBoardIcons::ui(const QString& name, const QColor& color, const QColor& selected)
 {
     const auto c = ClassBoardTheme::colors();
@@ -291,6 +314,12 @@ void ClassBoardIcons::applyToMainWindow(UBMainWindow* w)
     w->actionAddBookmark->setIcon(ui("star"));
 
     // Mode Documents
+    w->actionAddItemToCurrentPage->setIcon(ui("board"));
+    w->actionAddItemToNewPage->setIcon(ui("new"));
+    w->actionAddItemToLibrary->setIcon(ui("library"));
+    w->actionAddItemToCurrentPage->setIconText(QObject::tr("Page active"));
+    w->actionAddItemToNewPage->setIconText(QObject::tr("Nouvelle page"));
+    w->actionAddItemToLibrary->setIconText(QObject::tr("Bibliothèque"));
     w->actionNewFolder->setIcon(ui("newfolder"));
     w->actionNewDocument->setIcon(ui("new"));
     w->actionImport->setIcon(ui("import"));

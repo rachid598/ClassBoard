@@ -23,6 +23,7 @@
 
 #include <QFrame>
 
+class UBDockPalette;
 class QMenu;
 class QToolButton;
 
@@ -32,6 +33,7 @@ class ClassBoardWorkspace : public QFrame
 public:
     explicit ClassBoardWorkspace(QWidget* parent);
     static void install();
+    static void togglePanel(UBDockPalette* panel);
     static void populate(QMenu* menu);
     void refresh(int mode, bool compact);
 private:
