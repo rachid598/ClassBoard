@@ -736,7 +736,8 @@ std::shared_ptr<UBDocumentProxy> UBPersistenceManager::duplicateDocument(std::sh
     // regenerate scenes UUIDs
     for(int i = 0; i < pDocumentProxy->pageCount(); i++)
     {
-        UBSvgSubsetAdaptor::setSceneUuid(pDocumentProxy, i, QUuid::createUuid());
+        // ClassBoard : seule la nouvelle copie doit changer d’identifiants.
+        UBSvgSubsetAdaptor::setSceneUuid(copy, i, QUuid::createUuid());
     }
 
     foreach(QString key, pDocumentProxy->metaDatas().keys())
