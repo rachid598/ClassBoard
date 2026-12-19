@@ -2549,10 +2549,8 @@ void UBDocumentController::setupPalettes()
     bool showToolsPalette = !mToolsPalette->isEmpty();
     mMainWindow->actionDocumentTools->setVisible(showToolsPalette);
 
-    if (showToolsPalette)
-    {
-        mMainWindow->actionDocumentTools->trigger();
-    }
+    // ClassBoard : clavier intégré à la galerie et accessible par le menu.
+    mMainWindow->actionDocumentTools->setChecked(false);
 }
 
 void UBDocumentController::show()

@@ -20,6 +20,9 @@
  */
 
 #include "ClassBoardCourses.h"
+#include "ClassBoardBoardChrome.h"
+#include "board/UBBoardController.h"
+#include "board/UBBoardPaletteManager.h"
 #include "ClassBoardIcons.h"
 #include "ClassBoardTheme.h"
 #include "adaptors/UBThumbnailAdaptor.h"
@@ -208,7 +211,7 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     mSearch->setClearButtonEnabled(true);
     mSearch->setPlaceholderText(tr("Rechercher un cours"));
     mSearch->setObjectName("cbSearch");
-    mSearch->addAction(ClassBoardIcons::ui("search"), QLineEdit::LeadingPosition);
+    auto* searchIcon = mSearch->addAction(ClassBoardIcons::ui("search"), QLineEdit::LeadingPosition);
     mSearch->setMaximumWidth(322);
     heading->addWidget(mSearch, 1);
     auto* importButton = new QPushButton(ClassBoardIcons::ui("import"), tr("Importer"));
@@ -220,9 +223,15 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     auto* hint = new QLabel(tr("Dernière modification"));
     hint->setObjectName("cbCaption");
     controls->addWidget(hint, 1);
+    auto* keyboard = new QToolButton;
+    keyboard->setObjectName("cbAction");
+    keyboard->setDefaultAction(w->actionVirtualKeyboard);
+    keyboard->setFixedSize(40, 40);
+    controls->addWidget(keyboard);
     for (bool list : {false, true})
     {
         auto* b = new QToolButton;
+        b->setProperty("iconKey", list ? "list" : "tools");
         b->setIcon(ClassBoardIcons::ui(list ? "list" : "tools"));
         b->setToolTip(list ? tr("Liste") : tr("Galerie"));
         b->setObjectName("cbAction");
@@ -254,6 +263,19 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     content->insertWidget(0, mBack, 0, Qt::AlignLeft);
     connect(mBack, &QPushButton::clicked, this, [this]() { showCollection(mSection); });
 
+    connect(UBApplication::boardController->paletteManager()->chrome(), &ClassBoardBoardChrome::profileChanged,
+            this, [this, searchIcon, importButton]() {
+        searchIcon->setIcon(ClassBoardIcons::ui("search"));
+        importButton->setIcon(ClassBoardIcons::ui("import"));
+        mBack->setIcon(ClassBoardIcons::ui("previous"));
+        for (auto* b : mLinks + findChildren<QToolButton*>())
+        {
+            const QString key = b->property("iconKey").toString();
+            if (!key.isEmpty())
+                b->setIcon(ClassBoardIcons::ui(key));
+        }
+        mCards->viewport()->update();
+    });
     connect(mSearch, &QLineEdit::textChanged, this, &ClassBoardCourses::refresh);
     connect(mTree, &QTreeView::clicked, this, [this]() { setDetail(true); });
     connect(mTree, &QTreeView::activated, this, [this]() {
