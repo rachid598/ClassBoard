@@ -1290,4 +1290,11 @@
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>UBDocumentReplaceDialog</name>
+    <message>
+        <source>Importer un cours</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>
