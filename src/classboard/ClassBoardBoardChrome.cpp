@@ -196,6 +196,7 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         title->addWidget(mTitleButton, 0, Qt::AlignLeft);
         mSaveDot = new QLabel(mDocumentBar);
         mSaveDot->setObjectName("cbSaveDot");
+        mSaveDot->setMinimumWidth(132);
         title->addWidget(mSaveDot);
         row->addWidget(hairlineV(mDocumentBar));
         row->addLayout(title);
@@ -1022,7 +1023,20 @@ void ClassBoardBoardChrome::renameCurrentDocument()
     if (!board || !board->selectedDocument())
         return;
 
-    auto doc = board->selectedDocument();
+    auto* tree = UBPersistenceManager::persistenceManager()->mDocumentTreeStructureModel;
+    renameDocument(tree->indexForProxy(board->selectedDocument()));
+}
+
+void ClassBoardBoardChrome::renameDocument(const QModelIndex& source)
+{
+    auto* tree = UBPersistenceManager::persistenceManager()->mDocumentTreeStructureModel;
+    const QPersistentModelIndex index(source);
+    if (!index.isValid() || !tree->isDocument(index) || !tree->isOkToRename(index))
+        return;
+    auto doc = tree->proxyForIndex(index);
+    if (!doc)
+        return;
+
     bool ok = false;
     const QString name = QInputDialog::getText(
         UBApplication::mainWindow,
@@ -1035,9 +1049,7 @@ void ClassBoardBoardChrome::renameCurrentDocument()
     if (!ok || name.isEmpty() || name == doc->name())
         return;
 
-    auto* tree = UBPersistenceManager::persistenceManager()->mDocumentTreeStructureModel;
-    const auto index = tree->indexForProxy(doc);
-    if (!index.isValid() || name.contains("+!##s"))
+    if (!index.isValid() || !tree->isOkToRename(index) || name.contains("+!##s"))
     {
         QMessageBox::warning(mContainer, tr("Renommer ce cours"), tr("Ce nom de cours ne peut pas être utilisé."));
         return;

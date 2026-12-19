@@ -35,9 +35,13 @@
 
 #include <QAbstractProxyModel>
 #include <QBoxLayout>
-#include <QCursor>
 #include <QImageReader>
+#include <QGraphicsTextItem>
+#include <QGraphicsView>
+#include <QInputDialog>
 #include <QLabel>
+#include <QMouseEvent>
+#include <QScrollBar>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -67,6 +71,20 @@ QRect menuTarget(const QRect& rect)
 {
     return QRect(rect.right() - 55, rect.bottom() - 57, 38, 38);
 }
+
+// Un toucher génère un événement local sans forcément déplacer la souris.
+class CourseList : public QListWidget
+{
+public:
+    QPoint releasePosition;
+
+protected:
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        releasePosition = event->position().toPoint();
+        QListWidget::mouseReleaseEvent(event);
+    }
+};
 
 // Seules les miniatures visibles sont chargées. Aucun document n'est ouvert au défilement.
 class CourseCard : public QStyledItemDelegate
@@ -147,6 +165,8 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     auto* left = container->findChild<QWidget*>("topLeftWidget");
     auto* right = container->findChild<QWidget*>("topRightFrame");
     mTree = container->findChild<UBDocumentTreeView*>("documentTreeView");
+    mSortKind = left->findChild<QWidget*>("sortKind");
+    mSortOrder = left->findChild<QWidget*>("sortOrder");
     mPages = right->findChild<QWidget*>("thumbnailWidget");
     mZoom = right->findChild<QWidget*>("bottomRightFrame");
     auto* side = qobject_cast<QVBoxLayout*>(left->layout());
@@ -160,8 +180,10 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     create->setObjectName("cbPrimary");
     create->setMinimumHeight(44);
     side->insertWidget(0, create);
-    connect(create, &QPushButton::clicked, this, [w]() {
+    connect(create, &QPushButton::clicked, this, [this, w]() {
         auto* docs = UBApplication::documentController;
+        if (isVisible())
+            mTree->setSelectedAndExpanded(mFolder.isValid() ? mFolder : model()->myDocumentsIndex());
         if (w->actionNewDocument->isEnabled())
             docs->createNewDocument();
         else
@@ -188,15 +210,61 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     link(tr("Mes cours"), "documents");
     link(tr("Récents"), "clock");
     link(tr("Favoris"), "star");
+    mFolderPanel = new QWidget;
+    auto* panel = new QVBoxLayout(mFolderPanel);
+    panel->setContentsMargins(0, 0, 0, 0);
+    panel->setSpacing(8);
     auto* folders = new QHBoxLayout;
     auto* foldersLabel = new QLabel(tr("DOSSIERS"));
     foldersLabel->setObjectName("cbCaption");
     folders->addWidget(foldersLabel, 1);
-    auto* addFolder = new QToolButton;
-    addFolder->setObjectName("cbAction");
-    addFolder->setDefaultAction(w->actionNewFolder);
-    folders->addWidget(addFolder);
-    side->insertLayout(4, folders);
+    auto folderAction = [this](const QString& name, const QString& icon) {
+        auto* button = new QToolButton;
+        button->setObjectName("cbAction");
+        button->setProperty("iconKey", icon);
+        button->setIcon(ClassBoardIcons::ui(icon));
+        button->setText(name);
+        button->setToolTip(name);
+        button->setIconSize(QSize(20, 20));
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        button->setMinimumHeight(44);
+        mFolderActions << button;
+        return button;
+    };
+    auto* add = folderAction(tr("Nouveau dossier"), "newfolder");
+    add->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    add->setFixedWidth(44);
+    connect(add, &QToolButton::clicked, this, &ClassBoardCourses::addFolder);
+    folders->addWidget(add);
+    panel->addLayout(folders);
+    mFolders = new QListWidget;
+    mFolders->setObjectName("cbFolders");
+    mFolders->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    mFolders->setTextElideMode(Qt::ElideMiddle);
+    mFolders->setIconSize(QSize(19, 19));
+    auto openFolder = [this](QListWidgetItem* item) {
+        const auto idx = item->data(Qt::UserRole).value<QPersistentModelIndex>();
+        // Reconstruire la liste après la livraison de l'événement de sélection.
+        QTimer::singleShot(0, this, [this, idx]() {
+            if (isVisible() && idx != mFolder)
+                showFolder(idx);
+        });
+    };
+    connect(mFolders, &QListWidget::itemClicked, this, openFolder);
+    connect(mFolders, &QListWidget::itemActivated, this, openFolder);
+    panel->addWidget(mFolders, 1);
+    auto* manage = folderAction(tr("Organiser les cours"), "folders");
+    connect(manage, &QToolButton::clicked, this, [this]() { setDetail(true); });
+    panel->addWidget(manage);
+    auto* trash = folderAction(tr("Corbeille"), "trash");
+    connect(trash, &QToolButton::clicked, this, [this]() {
+        setDetail(true);
+        mTree->setSelectedAndExpanded(model()->trashIndex());
+        mTree->expand(mTree->currentIndex());
+    });
+    panel->addWidget(trash);
+    side->insertWidget(4, mFolderPanel, 1);
 
     setObjectName("cbBase");
     setAttribute(Qt::WA_StyledBackground);
@@ -206,6 +274,9 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     auto* heading = new QHBoxLayout;
     mTitle = new QLabel;
     mTitle->setObjectName("cbHeading");
+    mTitle->setTextFormat(Qt::PlainText);
+    mTitle->setMinimumWidth(100);
+    mTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     heading->addWidget(mTitle, 1);
     mSearch = new QLineEdit;
     mSearch->setClearButtonEnabled(true);
@@ -247,7 +318,8 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     mEmpty->setAlignment(Qt::AlignCenter);
     mEmpty->setObjectName("cbCaption");
     root->addWidget(mEmpty);
-    mCards = new QListWidget;
+    auto* list = new CourseList;
+    mCards = list;
     mCards->setObjectName("cbCards");
     mCards->setItemDelegate(new CourseCard(mCards));
     mCards->setViewMode(QListView::IconMode);
@@ -261,20 +333,26 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
     content->insertWidget(0, this, 1);
     mBack = new QPushButton(ClassBoardIcons::ui("previous"), tr("Mes cours"));
     content->insertWidget(0, mBack, 0, Qt::AlignLeft);
-    connect(mBack, &QPushButton::clicked, this, [this]() { showCollection(mSection); });
+    connect(mBack, &QPushButton::clicked, this, [this]() { showCollection(qMax(0, mSection)); });
 
     connect(UBApplication::boardController->paletteManager()->chrome(), &ClassBoardBoardChrome::profileChanged,
             this, [this, searchIcon, importButton]() {
         searchIcon->setIcon(ClassBoardIcons::ui("search"));
         importButton->setIcon(ClassBoardIcons::ui("import"));
         mBack->setIcon(ClassBoardIcons::ui("previous"));
-        for (auto* b : mLinks + findChildren<QToolButton*>())
+        for (auto* b : mLinks + mFolderActions + findChildren<QToolButton*>())
         {
             const QString key = b->property("iconKey").toString();
             if (!key.isEmpty())
                 b->setIcon(ClassBoardIcons::ui(key));
         }
         mCards->viewport()->update();
+        refreshFolders();
+        refreshPages();
+    });
+    connect(UBApplication::documentController, &UBDocumentContainer::documentSet, this, [this]() {
+        if (mPages->isVisible())
+            QTimer::singleShot(0, this, &ClassBoardCourses::refreshPages);
     });
     connect(mSearch, &QLineEdit::textChanged, this, &ClassBoardCourses::refresh);
     connect(mTree, &QTreeView::clicked, this, [this]() { setDetail(true); });
@@ -282,9 +360,9 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
         if (UBApplication::applicationController->displayMode() == UBApplicationController::Document)
             setDetail(true);
     });
-    connect(mCards, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+    connect(mCards, &QListWidget::itemClicked, this, [this, list](QListWidgetItem* item) {
         const auto rect = mCards->visualItemRect(item);
-        const auto pos = mCards->viewport()->mapFromGlobal(QCursor::pos());
+        const auto pos = list->releasePosition;
         select(item, menuTarget(rect).contains(pos), favoriteTarget(rect).translated(mList ? -44 : 0, mList ? 15 : 0).contains(pos));
     });
     connect(mCards, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {
@@ -314,7 +392,13 @@ ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
 
 void ClassBoardCourses::setDetail(bool detail)
 {
+    mFolderPanel->setVisible(!detail);
+    mTree->setVisible(detail);
+    mSortKind->setVisible(detail);
+    mSortOrder->setVisible(detail);
     mPages->setVisible(detail);
+    if (detail)
+        refreshPages();
     mZoom->setVisible(detail);
     mBack->setVisible(detail);
     setVisible(!detail);
@@ -325,20 +409,94 @@ void ClassBoardCourses::setDetail(bool detail)
 
 void ClassBoardCourses::showCollection(int section)
 {
+    if (section >= 0)
+        mFolder = QPersistentModelIndex();
+    const auto selected = UBApplication::documentController->firstSelectedTreeIndex();
+    if (selected.isValid() && (selected == model()->trashIndex() || model()->inTrash(selected)))
+        mTree->setSelectedAndExpanded(model()->myDocumentsIndex());
     mSection = section;
-    mTitle->setText(mLinks.at(section)->text());
+    mTitle->setText(mFolder.isValid() ? mFolder.data().toString() : mLinks.at(qMax(0, section))->text());
     mSearch->clear();
     setDetail(false);
     refresh();
     mCards->scrollToTop();
 }
 
+void ClassBoardCourses::refreshPages()
+{
+    auto* view = qobject_cast<QGraphicsView*>(mPages);
+    if (!view || !view->scene())
+        return;
+    const auto c = ClassBoardTheme::colors();
+    view->setBackgroundBrush(c.window);
+    for (auto* item : view->scene()->items())
+        if (auto* caption = qgraphicsitem_cast<QGraphicsTextItem*>(item))
+            caption->setDefaultTextColor(c.text);
+}
+
+void ClassBoardCourses::addFolder()
+{
+    const auto parent = mFolder.isValid() ? mFolder : model()->myDocumentsIndex();
+    QString name = QInputDialog::getText(this, tr("Nouveau dossier"), tr("Nom du dossier")).trimmed();
+    if (!parent.isValid() || !model()->newNodeAllowed(parent) || name.isEmpty() || name.contains("+!##s"))
+        return;
+    name.replace('/', '-');
+    const auto idx = model()->addCatalog(model()->adjustNameForParentIndex(name, parent), parent);
+    showFolder(idx);
+}
+
+void ClassBoardCourses::showFolder(const QModelIndex& index)
+{
+    if (!index.isValid() || !model()->isCatalog(index) || !model()->newNodeAllowed(index))
+        return;
+    mFolder = index;
+    mTree->setSelectedAndExpanded(index);
+    showCollection(-1);
+}
+
+void ClassBoardCourses::refreshFolders()
+{
+    const int top = mFolders->verticalScrollBar()->value();
+    mFolders->clear();
+    const auto root = model()->myDocumentsIndex();
+    QList<QModelIndex> folders{root};
+    const auto icon = ClassBoardIcons::ui("documents", ClassBoardTheme::colors().accent);
+    while (!folders.isEmpty())
+    {
+        const auto parent = folders.takeLast();
+        if (parent != root)
+        {
+            QString path = parent.data().toString();
+            for (auto ancestor = parent.parent(); ancestor.isValid() && ancestor != root; ancestor = ancestor.parent())
+                path.prepend(ancestor.data().toString() + " / ");
+            auto* item = new QListWidgetItem(icon, path, mFolders);
+            item->setToolTip(path);
+            item->setData(Qt::UserRole, QVariant::fromValue(QPersistentModelIndex(parent)));
+            if (parent == mFolder)
+                mFolders->setCurrentItem(item);
+        }
+        for (int i = model()->rowCount(parent) - 1; i >= 0; --i)
+        {
+            const auto idx = model()->index(i, 0, parent);
+            if (idx.isValid() && model()->isCatalog(idx))
+                folders.append(idx);
+        }
+    }
+    mFolders->verticalScrollBar()->setValue(top);
+}
+
 void ClassBoardCourses::refresh()
 {
+    if (mSection < 0 && (!mFolder.isValid() || !model()->newNodeAllowed(mFolder)))
+    {
+        showCollection(0);
+        return;
+    }
+    refreshFolders();
     const auto query = mSearch->text().trimmed();
     mIndexes.clear();
     QHash<QPersistentModelIndex, QDateTime> modified;
-    QList<QModelIndex> folders = {model()->myDocumentsIndex()};
+    QList<QModelIndex> folders = {mFolder.isValid() ? mFolder : model()->myDocumentsIndex()};
     while (!folders.isEmpty())
     {
         auto folder = folders.takeLast();
@@ -422,7 +580,10 @@ void ClassBoardCourses::select(QListWidgetItem* item, bool menu, bool star)
     {
         QMenu actions(this);
         auto* detail = actions.addAction(ClassBoardIcons::ui("pages"), tr("Gérer les pages"));
-        actions.addActions({w->actionOpen, w->actionRename, w->actionAddDocumentToFavorites, w->actionDuplicate});
+        actions.addAction(w->actionOpen);
+        auto* rename = actions.addAction(ClassBoardIcons::ui("rename"), tr("Renommer…"));
+        rename->setEnabled(w->actionRename->isEnabled());
+        actions.addActions({w->actionAddDocumentToFavorites, w->actionDuplicate});
         auto* exportButton = qobject_cast<QToolButton*>(w->documentToolBar->widgetForAction(w->actionExport));
         if (exportButton && exportButton->menu() && w->actionExport->isEnabled())
         {
@@ -431,8 +592,12 @@ void ClassBoardCourses::select(QListWidgetItem* item, bool menu, bool star)
         }
         actions.addSeparator();
         actions.addAction(w->actionDelete);
-        if (actions.exec(QCursor::pos()) == detail)
+        const auto anchor = menuTarget(mCards->visualItemRect(item)).bottomLeft();
+        const auto* choice = actions.exec(mCards->viewport()->mapToGlobal(anchor));
+        if (choice == detail)
             setDetail(true);
+        else if (choice == rename && idx.isValid())
+            UBApplication::boardController->paletteManager()->chrome()->renameDocument(idx);
         return;
     }
     docs->openSelectedItem();

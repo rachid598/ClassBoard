@@ -44,10 +44,20 @@ protected:
 private:
     void setDetail(bool detail);
     void refresh();
+    void refreshFolders();
+    void refreshPages();
+    void showFolder(const QModelIndex& index);
+    void addFolder();
     void showCollection(int section);
     void select(QListWidgetItem* item, bool menu, bool star);
     void updateSize();
     QListWidget* mCards;
+    QListWidget* mFolders;
+    QWidget* mFolderPanel;
+    QWidget* mSortKind;
+    QWidget* mSortOrder;
+    QPersistentModelIndex mFolder;
+    QList<QToolButton*> mFolderActions;
     QLineEdit* mSearch;
     QLabel* mTitle;
     QLabel* mEmpty;

@@ -26,6 +26,7 @@
 
 
 #include "UBDocumentController.h"
+#include "classboard/ClassBoardIcons.h" // ClassBoard : actions de la galerie
 
 #include <QtCore>
 #include <QtGui>
@@ -1526,7 +1527,8 @@ void UBDocumentTreeView::setSelectedAndExpanded(const QModelIndex &pIndex, bool 
 
     scrollTo(proxy->mapFromSource(pIndex));
 
-    if (pEdit)
+    // ClassBoard : la galerie permet de renommer sans ouvrir l'arbre masqué.
+    if (pEdit && isVisible())
         edit(proxy->mapFromSource(pIndex));
 }
 
@@ -3901,6 +3903,8 @@ void UBDocumentController::updateActions()
         break;
     }
 
+    // ClassBoard : le moteur adapte le libellé et le pictogramme à la sélection.
+    mMainWindow->actionDelete->setIcon(ClassBoardIcons::ui("trash"));
     mMainWindow->actionDocumentAdd->setEnabled((docSelected || pageSelected) && !trashSelected);
     mMainWindow->actionImport->setEnabled(!trashSelected);
 

@@ -29,6 +29,7 @@ class ClassBoardBackgroundPopover;
 class ClassBoardToolsDrawer;
 class QAction;
 class QFrame;
+class QModelIndex;
 class QLabel;
 class QPushButton;
 class QToolButton;
@@ -49,6 +50,7 @@ public:
 
     /// Place les barres dans la zone utile du tableau.
     void place(const QRect& area);
+    void renameDocument(const QModelIndex& index);
 
     /// Conservé pour compatibilité d'appel (la barre verticale est intégrée).
     void setInkAnchor(QWidget* anchor);

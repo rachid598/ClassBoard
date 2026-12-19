@@ -212,6 +212,10 @@ void ClassBoardTheme::apply()
         QDialog#cbSettings QCheckBox::indicator:checked, QDialog#cbSettings QRadioButton::indicator:checked {
             background: #5644DF; border-color: #5644DF; image: url(:/classboard/ui/check-white.svg);
         }
+        QListWidget#cbFolders { font-family: "Manrope"; font-size: %9px; font-weight: 600; }
+        QListWidget#cbFolders::item { height: 44px; border-radius: 12px; padding-left: 8px; }
+        QListWidget#cbFolders::item:hover { background: %7; }
+        QListWidget#cbFolders::item:selected { background: %4; color: %5; }
         QListWidget#cbCards { background: %8; border: 0; }
         QToolTip { color: %2; background: %1; border: 1px solid %3; padding: 8px; }
     )").arg(c.surface.name(), c.text.name(), c.border.name(), c.accentSoft.name(), c.accent.name(),
