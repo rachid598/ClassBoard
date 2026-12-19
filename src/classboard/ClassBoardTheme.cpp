@@ -203,8 +203,8 @@ void ClassBoardTheme::apply()
         QDialog#cbSettings QCheckBox, QDialog#cbSettings QRadioButton { min-height: 28px; spacing: 10px; }
         QDialog#cbSettings QLabel#cbField { color: %2; }
         QDialog#cbSettings QLabel, QDialog#cbSettings QCheckBox, QDialog#cbSettings QRadioButton { background: transparent; color: %2; }
-        QDialog#cbSettings QLabel#darkBackgroundLabel { color: white; }
-        QDialog#cbSettings QLabel#lightBackgroundLabel { color: #192542; }
+        QDialog#cbSettings QLabel#darkBackgroundLabel, QDialog#cbSettings QLabel#crossColorDarkBackgroundLabel { color: white; }
+        QDialog#cbSettings QLabel#lightBackgroundLabel, QDialog#cbSettings QLabel#crossColorLightBackgroundLabel { color: #192542; }
         QDialog#cbSettings QCheckBox::indicator, QDialog#cbSettings QRadioButton::indicator {
             width: 18px; height: 18px; background: %1; border: 2px solid %6; border-radius: 6px;
         }

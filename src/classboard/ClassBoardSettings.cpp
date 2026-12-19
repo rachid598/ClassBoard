@@ -308,7 +308,11 @@ ClassBoardSettings::ClassBoardSettings(QDialog* dialog, Ui::preferencesDialog* u
             board->changeBackground(board->activeScene()->isDarkBackground(),
                                     UBPageBackground(options->itemData(index).toInt()));
     });
+    // QTabWidget masque explicitement ses pages inactives. Lever ce masque
+    // lors du transfert vers une section qui n'est plus un onglet.
+    ui->mainTabWidget->removeTab(ui->mainTabWidget->indexOf(ui->gridTab));
     paper->addWidget(ui->gridTab);
+    ui->gridTab->show();
     buildStorage(page("save", tr("Cours et sauvegarde"), tr("Gérez les fichiers enregistrés sur cet appareil.")));
     auto* display = page("desktop", tr("Écrans et projection"), tr("Préparez l’affichage du tableau sur un écran externe."));
     auto* project = new QPushButton;
@@ -323,7 +327,9 @@ ClassBoardSettings::ClassBoardSettings(QDialog* dialog, Ui::preferencesDialog* u
     display->addWidget(project, 0, Qt::AlignLeft);
     display->addWidget(ui->multiDisplayGroupBox);
     auto* network = page("web", tr("Web et réseau"), tr("Configurez le navigateur intégré et le proxy de votre établissement."));
+    ui->mainTabWidget->removeTab(ui->mainTabWidget->indexOf(ui->networkTab));
     network->addWidget(ui->networkTab);
+    ui->networkTab->show();
 
     auto* access = card(page("access", tr("Accessibilité"), tr("Améliorez la lisibilité des commandes.")));
     auto* highContrast = option(access, tr("Renforcer les contrastes"), Profile::highContrast(), [this](bool on) {
