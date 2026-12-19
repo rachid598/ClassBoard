@@ -37,8 +37,6 @@
 
 namespace
 {
-
-
     struct PalettePair { QColor fg; QColor bg; };
 
     PalettePair disciplinePalette(const QString& id)

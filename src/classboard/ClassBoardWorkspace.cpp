@@ -22,6 +22,9 @@
 #include "ClassBoardWorkspace.h"
 
 #include "ClassBoardBoardChrome.h"
+#include "ClassBoardCourses.h"
+#include "ClassBoardSession.h"
+#include "adaptors/UBExportDocument.h"
 #include "ClassBoardIcons.h"
 #include "ClassBoardTheme.h"
 #include "board/UBBoardController.h"
@@ -66,8 +69,13 @@ ClassBoardWorkspace::ClassBoardWorkspace(QWidget* parent) : QFrame(parent)
         b->setProperty("mode", mode);
         b->setCheckable(true);
         b->setAutoExclusive(true);
-        connect(b, &QToolButton::clicked, this, [action, b]() {
-            if (b->property("mode").toInt() != UBApplication::applicationController->displayMode())
+        connect(b, &QToolButton::clicked, this, [this, action, b]() {
+            const auto current = UBApplication::applicationController->displayMode();
+            // La sélection représente la vue réelle. Le bureau est une fenêtre superposée.
+            for (auto* tab : mButtons)
+                if (tab->property("mode").toInt() == current)
+                    tab->setChecked(true);
+            if (b->property("mode").toInt() != current)
                 action->trigger();
         });
         row->addWidget(b);
@@ -95,7 +103,9 @@ void ClassBoardWorkspace::refresh(int mode, bool compact)
 void ClassBoardWorkspace::install()
 {
     auto* w = UBApplication::mainWindow;
+    new ClassBoardCourses(UBApplication::documentController->mainWidget());
     auto* header = new QFrame(w);
+    header->setObjectName("cbHeadingBar");
     auto* row = new QHBoxLayout(header);
     row->setContentsMargins(20, 7, 20, 7);
     auto* brand = button(header, "down", tr("ClassBoard"));
@@ -125,6 +135,8 @@ void ClassBoardWorkspace::install()
     auto update = [=]() {
         auto mode = UBApplication::applicationController->displayMode();
         header->setVisible(mode != UBApplicationController::Board);
+        if (mode == UBApplicationController::Internet)
+            w->webToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
         nav->refresh(mode, w->width() < 850);
         theme->setIcon(ClassBoardIcons::ui(ClassBoardTheme::isDark() ? "sun" : "moon"));
         prefs->setIcon(ClassBoardIcons::ui("settings"));
@@ -154,7 +166,9 @@ void ClassBoardWorkspace::populate(QMenu* menu)
         return a;
     };
     item("new", tr("Nouveau cours"), [docs]() {
+        UBApplication::boardController->persistCurrentScene();
         docs->createNewDocumentInUntitledFolder();
+        docs->clearThumbnailsSelection();
         docs->openSelectedItem();
     });
     item("documents", tr("Mes documents"), [w]() { w->actionDocument->trigger(); });
@@ -165,7 +179,18 @@ void ClassBoardWorkspace::populate(QMenu* menu)
     auto* file = menu->addMenu(ClassBoardIcons::ui("export"), tr("Exporter et imprimer"));
     auto* pdf = file->addAction(ClassBoardIcons::ui("pdf"), tr("Exporter le cours actif en PDF…"));
     connect(pdf, &QAction::triggered, chrome, &ClassBoardBoardChrome::exportCurrentDocumentPdf);
-    auto* formats = file->addAction(tr("Autres formats et impression…"));
+    auto* ubz = file->addAction(ClassBoardIcons::ui("documents"), tr("Exporter le cours actif en UBZ…"));
+    connect(ubz, &QAction::triggered, file, []() {
+        auto* board = UBApplication::boardController;
+        if (!board->selectedDocument())
+            return;
+        board->persistCurrentScene(false, true);
+        UBExportDocument exporter;
+        exporter.persist(board->selectedDocument());
+    });
+    connect(file->addAction(ClassBoardIcons::ui("print"), tr("Imprimer le cours actif…")),
+            &QAction::triggered, file, &ClassBoardSession::print);
+    auto* formats = file->addAction(tr("Autres formats dans Documents…"));
     connect(formats, &QAction::triggered, file, [w]() {
         w->actionDocument->trigger();
         if (auto* b = qobject_cast<QToolButton*>(w->documentToolBar->widgetForAction(w->actionExport)))
@@ -203,10 +228,11 @@ void ClassBoardWorkspace::populate(QMenu* menu)
     menu->addSeparator();
     item("settings", tr("Paramètres"), [w]() { w->actionPreferences->trigger(); });
     auto* help = menu->addMenu(ClassBoardIcons::ui("help"), tr("Aide et raccourcis"));
+    connect(help->addAction(ClassBoardIcons::ui("keyboard"), tr("Raccourcis clavier")),
+            &QAction::triggered, help, &ClassBoardSession::shortcuts);
     help->addActions({w->actionOpenTutorial, w->actionHintsAndTips});
     if (!UBSettings::settings()->appHideCheckForSoftwareUpdate->get().toBool())
         help->addAction(w->actionCheckUpdate);
     menu->addSeparator();
     item("exit", tr("Quitter ClassBoard"), [w]() { w->actionQuit->trigger(); });
 }
-

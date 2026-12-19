@@ -212,6 +212,35 @@ private slots:
         QVERIFY(ClassBoardDisciplines::byId("francais").favorites.contains("widget:Etiquettes"));
     }
 
+    void toolOrderSurvivesLegacyAndPartialProfiles()
+    {
+        const QStringList tools = {"selector", "pen", "marker", "eraser", "text", "shapes", "tools"};
+        QCOMPARE(ClassBoardProfile::toolOrder(), tools);
+        ClassBoardProfile::setToolOrder({"text", "unknown", "eraser", "text"});
+        QCOMPARE(ClassBoardProfile::toolOrder(),
+                 QStringList({"text", "eraser", "selector", "pen", "marker", "shapes", "tools"}));
+        ClassBoardProfile::setToolOrder({});
+        QCOMPARE(ClassBoardProfile::toolOrder(), tools);
+    }
+
+    void accessibilityDoesNotOverwriteProfile()
+    {
+        ClassBoardProfile::setDisciplines({"svt", "math"});
+        ClassBoardProfile::setDocumentsDirectory("X:/Cours");
+        QVERIFY(!ClassBoardProfile::largeText());
+        QVERIFY(!ClassBoardProfile::highContrast());
+        QVERIFY(ClassBoardProfile::coloredTools());
+        QVERIFY(ClassBoardProfile::showTitle());
+        ClassBoardProfile::setLargeText(true);
+        ClassBoardProfile::setHighContrast(true);
+        ClassBoardProfile::setColoredTools(false);
+        ClassBoardProfile::setShowTitle(false);
+        QVERIFY(ClassBoardProfile::largeText() && ClassBoardProfile::highContrast());
+        QVERIFY(!ClassBoardProfile::coloredTools() && !ClassBoardProfile::showTitle());
+        QCOMPARE(ClassBoardProfile::disciplines(), QStringList({"svt", "math"}));
+        QCOMPARE(ClassBoardProfile::documentsDirectory(), QString("X:/Cours"));
+    }
+
     void documentsDirectoryPersistsAndResets()
     {
         QVERIFY(ClassBoardProfile::documentsDirectory().isEmpty());

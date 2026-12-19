@@ -25,6 +25,8 @@
 #include "ClassBoardProfile.h"
 #include "ClassBoardTheme.h"
 #include "core/UBApplication.h"
+#include "board/UBBoardController.h"
+#include "domain/UBGraphicsScene.h"
 #include "core/UBPreferencesController.h"
 #include "core/UBSetting.h"
 #include "core/UBSettings.h"
@@ -289,7 +291,24 @@ ClassBoardSettings::ClassBoardSettings(QDialog* dialog, Ui::preferencesDialog* u
     mPen->setMinimumHeight(455);
     stylus->addWidget(mPen);
     auto* backgrounds = page("backgrounds", tr("Fonds et grilles"), tr("Choisissez les couleurs et l’opacité des repères."));
-    card(backgrounds)->addWidget(ui->gridTab);
+    auto* paper = card(backgrounds);
+    auto* options = new QComboBox;
+    options->addItem(tr("Uni"), int(UBPageBackground::plain));
+    options->addItem(tr("Pointillé"), int(UBPageBackground::cbDots));
+    options->addItem(tr("Quadrillé"), int(UBPageBackground::crossed));
+    options->addItem(tr("Seyès"), int(UBPageBackground::cbSeyes));
+    options->addItem(tr("Ligné"), int(UBPageBackground::cbLines));
+    options->addItem(tr("Portées"), int(UBPageBackground::cbStaves));
+    options->setObjectName("cbPaper");
+    paper->addWidget(label(tr("Modèle de la page active et des suivantes"), "cbField"));
+    paper->addWidget(options);
+    connect(options, &QComboBox::activated, this, [options](int index) {
+        auto* board = UBApplication::boardController;
+        if (board && board->activeScene())
+            board->changeBackground(board->activeScene()->isDarkBackground(),
+                                    UBPageBackground(options->itemData(index).toInt()));
+    });
+    paper->addWidget(ui->gridTab);
     buildStorage(page("save", tr("Cours et sauvegarde"), tr("Gérez les fichiers enregistrés sur cet appareil.")));
     auto* display = page("desktop", tr("Écrans et projection"), tr("Préparez l’affichage du tableau sur un écran externe."));
     auto* project = new QPushButton;
@@ -297,6 +316,8 @@ ClassBoardSettings::ClassBoardSettings(QDialog* dialog, Ui::preferencesDialog* u
     project->setText(tr("Utiliser plusieurs écrans"));
     auto* multi = UBApplication::mainWindow->actionMultiScreen;
     project->setChecked(multi->isChecked());
+    project->setEnabled(multi->isEnabled());
+    connect(multi, &QAction::changed, project, [multi, project]() { project->setEnabled(multi->isEnabled()); });
     connect(project, &QPushButton::clicked, multi, &QAction::trigger);
     connect(multi, &QAction::toggled, project, &QPushButton::setChecked);
     display->addWidget(project, 0, Qt::AlignLeft);
@@ -348,6 +369,15 @@ void ClassBoardSettings::refreshTheme()
 
 void ClassBoardSettings::open()
 {
+    auto* options = mDialog->findChild<QComboBox*>("cbPaper");
+    auto scene = UBApplication::boardController->activeScene();
+    if (scene)
+    {
+        auto kind = scene->pageBackground();
+        if (kind == UBPageBackground::ruled)
+            kind = UBSettings::settings()->isSeyesRuledBackground() ? UBPageBackground::cbSeyes : UBPageBackground::cbLines;
+        options->setCurrentIndex(options->findData(int(kind)));
+    }
     mThemes.at(int(Profile::theme()))->setChecked(true);
     mStack->setCurrentIndex(0);
     mNav.first()->setChecked(true);
@@ -433,7 +463,7 @@ void ClassBoardSettings::buildToolbar(QVBoxLayout* pageLayout)
     refreshOrder();
 
     auto* favorites = card(pageLayout);
-    auto* showFavoritesBar = option(favorites, tr("Afficher la barre des favoris"), Profile::showFavoritesBar(), &Profile::setShowFavoritesBar);
+    auto* showFavoritesBar = option(favorites, tr("Afficher les favoris dans le tiroir Outils"), Profile::showFavoritesBar(), &Profile::setShowFavoritesBar);
     mReset.append([showFavoritesBar]() { showFavoritesBar->setChecked(Profile::showFavoritesBar()); });
     auto* customize = new QPushButton(tr("Personnaliser les outils favoris…"));
     customize->setAutoDefault(false);

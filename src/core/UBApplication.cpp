@@ -69,6 +69,7 @@
 #include "UBDisplayManager.h"
 #include "classboard/ClassBoardIcons.h"
 #include "classboard/ClassBoardWorkspace.h"
+#include "classboard/ClassBoardSession.h"
 #include "classboard/ClassBoardProfile.h"
 #include "classboard/ClassBoardSetupDialog.h"
 #include "classboard/ClassBoardTheme.h"
@@ -449,6 +450,7 @@ int UBApplication::exec(const QString& pFileToImport)
 
     onScreenCountChanged(displayManager->numScreens());
     connect(displayManager, SIGNAL(availableScreenCountChanged(int)), this, SLOT(onScreenCountChanged(int)));
+    ClassBoardSession::start(!pFileToImport.isEmpty() || !fileToOpen.isEmpty()); // ClassBoard
     return QApplication::exec();
 }
 

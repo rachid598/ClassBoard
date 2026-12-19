@@ -2,6 +2,8 @@
 HEADERS += src/classboard/ClassBoardProfile.h \
            src/classboard/ClassBoardWorkspace.h \
            src/classboard/ClassBoardSettings.h \
+           src/classboard/ClassBoardCourses.h \
+           src/classboard/ClassBoardSession.h \
            src/classboard/ClassBoardBackgroundPopover.h \
            src/classboard/ClassBoardBoardChrome.h \
            src/classboard/ClassBoardDisciplines.h \
@@ -14,6 +16,8 @@ HEADERS += src/classboard/ClassBoardProfile.h \
 SOURCES += src/classboard/ClassBoardProfile.cpp \
            src/classboard/ClassBoardWorkspace.cpp \
            src/classboard/ClassBoardSettings.cpp \
+           src/classboard/ClassBoardCourses.cpp \
+           src/classboard/ClassBoardSession.cpp \
            src/classboard/ClassBoardBackgroundPopover.cpp \
            src/classboard/ClassBoardBoardChrome.cpp \
            src/classboard/ClassBoardDisciplines.cpp \

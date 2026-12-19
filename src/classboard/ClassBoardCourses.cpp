@@ -1,0 +1,417 @@
+/*
+ * Copyright (C) 2026 Contributeurs ClassBoard
+ *
+ * This file is part of ClassBoard, a fork of OpenBoard.
+ *
+ * ClassBoard is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License,
+ * with a specific linking exception for the OpenSSL project's
+ * "OpenSSL" library (or with modified versions of it that use the
+ * same license as the "OpenSSL" library).
+ *
+ * ClassBoard is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with ClassBoard. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include "ClassBoardCourses.h"
+#include "ClassBoardIcons.h"
+#include "ClassBoardTheme.h"
+#include "adaptors/UBThumbnailAdaptor.h"
+#include "core/UBApplication.h"
+#include "core/UBApplicationController.h"
+#include "core/UBPersistenceManager.h"
+#include "document/UBDocumentController.h"
+#include "document/UBDocumentProxy.h"
+#include "gui/UBMainWindow.h"
+
+#include <QAbstractProxyModel>
+#include <QBoxLayout>
+#include <QCursor>
+#include <QImageReader>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QPainter>
+#include <QPixmapCache>
+#include <QPushButton>
+#include <QStyledItemDelegate>
+#include <QTimer>
+#include <QToolButton>
+
+#include <algorithm>
+
+namespace
+{
+enum Field { Thumbnail = Qt::UserRole + 1, Details, Favorite, Stamp };
+UBDocumentTreeModel* model()
+{
+    return UBPersistenceManager::persistenceManager()->mDocumentTreeStructureModel;
+}
+
+QRect favoriteTarget(const QRect& rect)
+{
+    return QRect(rect.right() - 55, rect.top() + 14, 38, 38);
+}
+
+QRect menuTarget(const QRect& rect)
+{
+    return QRect(rect.right() - 55, rect.bottom() - 57, 38, 38);
+}
+
+// Seules les miniatures visibles sont chargées. Aucun document n'est ouvert au défilement.
+class CourseCard : public QStyledItemDelegate
+{
+public:
+    explicit CourseCard(QObject* parent) : QStyledItemDelegate(parent) {}
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& idx) const override
+    {
+        const auto c = ClassBoardTheme::colors();
+        const auto rect = option.rect.adjusted(8, 8, -8, -8);
+        const bool list = rect.height() < 130;
+        const bool focused = option.state & (QStyle::State_MouseOver | QStyle::State_Selected);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setRenderHint(QPainter::SmoothPixmapTransform);
+        painter->setPen(focused ? c.accent : c.border);
+        painter->setBrush(c.surface);
+        painter->drawRoundedRect(rect, 18, 18);
+        const QRect preview = list ? QRect(rect.left() + 12, rect.top() + 8, 112, rect.height() - 16)
+                                   : rect.adjusted(8, 8, -8, -77);
+        const auto path = idx.data(Thumbnail).toString();
+        const auto key = path + idx.data(Stamp).toString();
+        QPixmap pix;
+        if (!QPixmapCache::find(key, &pix))
+        {
+            QImageReader image(path);
+            if (image.canRead())
+            {
+                const auto size = image.size();
+                if (size.width() > 560)
+                    image.setScaledSize(size.scaled(560, 400, Qt::KeepAspectRatio));
+                pix = QPixmap::fromImage(image.read());
+                QPixmapCache::insert(key, pix);
+            }
+        }
+        if (!pix.isNull())
+        {
+            auto scaled = pix.size().scaled(preview.size(), Qt::KeepAspectRatio);
+            QRect target(QPoint(), scaled);
+            target.moveCenter(preview.center());
+            painter->drawPixmap(target, pix);
+        }
+        else
+            ClassBoardIcons::ui("board", c.textSecondary).paint(painter, QRect(preview.center() - QPoint(19, 19), QSize(38, 38)));
+        if (!list)
+            painter->drawLine(rect.left() + 2, rect.bottom() - 70, rect.right() - 2, rect.bottom() - 70);
+
+        const int start = rect.left() + (list ? 148 : 18);
+        const int remaining = qMax(0, rect.right() - start - (list ? 110 : 59));
+        QFont font("Manrope");
+        font.setPixelSize(16);
+        font.setWeight(QFont::ExtraBold);
+        painter->setFont(font);
+        painter->setPen(c.text);
+        painter->drawText(start, rect.bottom() - 40,
+                          painter->fontMetrics().elidedText(idx.data().toString(), Qt::ElideRight, remaining));
+        font.setPixelSize(13);
+        font.setWeight(QFont::DemiBold);
+        painter->setFont(font);
+        painter->setPen(c.textSecondary);
+        painter->drawText(start, rect.bottom() - 18,
+                          painter->fontMetrics().elidedText(idx.data(Details).toString(), Qt::ElideRight, remaining));
+        const auto star = favoriteTarget(option.rect).translated(list ? -44 : 0, list ? 15 : 0);
+        const bool favorite = idx.data(Favorite).toBool();
+        painter->setPen(c.border);
+        painter->setBrush(favorite ? QColor("#FFF2CE") : c.surface);
+        painter->drawRoundedRect(star, 11, 11);
+        ClassBoardIcons::ui("star", favorite ? QColor("#C97304") : c.textSecondary).paint(painter, star.adjusted(9, 9, -9, -9));
+        ClassBoardIcons::ui("more").paint(painter, menuTarget(option.rect).adjusted(7, 7, -7, -7));
+        painter->restore();
+    }
+};
+}
+
+ClassBoardCourses::ClassBoardCourses(QWidget* container) : QWidget(container)
+{
+    auto* w = UBApplication::mainWindow;
+    auto* left = container->findChild<QWidget*>("topLeftWidget");
+    auto* right = container->findChild<QWidget*>("topRightFrame");
+    mTree = container->findChild<UBDocumentTreeView*>("documentTreeView");
+    mPages = right->findChild<QWidget*>("thumbnailWidget");
+    mZoom = right->findChild<QWidget*>("bottomRightFrame");
+    auto* side = qobject_cast<QVBoxLayout*>(left->layout());
+    auto* content = qobject_cast<QVBoxLayout*>(right->layout());
+    left->setMinimumWidth(255);
+    left->setStyleSheet("QWidget#topLeftWidget { background: palette(base); }");
+    left->setAttribute(Qt::WA_StyledBackground);
+    side->setContentsMargins(17, 18, 14, 14);
+    side->setSpacing(9);
+    auto* create = new QPushButton(ClassBoardIcons::ui("plus", Qt::white), tr("Nouveau cours"));
+    create->setObjectName("cbPrimary");
+    create->setMinimumHeight(44);
+    side->insertWidget(0, create);
+    connect(create, &QPushButton::clicked, this, [w]() {
+        auto* docs = UBApplication::documentController;
+        if (w->actionNewDocument->isEnabled())
+            docs->createNewDocument();
+        else
+            docs->createNewDocumentInUntitledFolder();
+        docs->clearThumbnailsSelection();
+        docs->openSelectedItem();
+    });
+    auto link = [&](const QString& name, const QString& icon) {
+        auto* btn = new QToolButton;
+        btn->setObjectName("cbAction");
+        btn->setText(name);
+        btn->setIcon(ClassBoardIcons::ui(icon));
+        btn->setProperty("iconKey", icon);
+        btn->setIconSize(QSize(20, 20));
+        btn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        btn->setMinimumHeight(45);
+        btn->setCheckable(true);
+        const int index = mLinks.size();
+        connect(btn, &QToolButton::clicked, this, [this, index]() { showCollection(index); });
+        side->insertWidget(index + 1, btn);
+        mLinks << btn;
+    };
+    link(tr("Mes cours"), "documents");
+    link(tr("Récents"), "clock");
+    link(tr("Favoris"), "star");
+    auto* folders = new QHBoxLayout;
+    auto* foldersLabel = new QLabel(tr("DOSSIERS"));
+    foldersLabel->setObjectName("cbCaption");
+    folders->addWidget(foldersLabel, 1);
+    auto* addFolder = new QToolButton;
+    addFolder->setObjectName("cbAction");
+    addFolder->setDefaultAction(w->actionNewFolder);
+    folders->addWidget(addFolder);
+    side->insertLayout(4, folders);
+
+    setObjectName("cbBase");
+    setAttribute(Qt::WA_StyledBackground);
+    auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(24, 21, 24, 14);
+    root->setSpacing(15);
+    auto* heading = new QHBoxLayout;
+    mTitle = new QLabel;
+    mTitle->setObjectName("cbHeading");
+    heading->addWidget(mTitle, 1);
+    mSearch = new QLineEdit;
+    mSearch->setClearButtonEnabled(true);
+    mSearch->setPlaceholderText(tr("Rechercher un cours"));
+    mSearch->setObjectName("cbSearch");
+    mSearch->addAction(ClassBoardIcons::ui("search"), QLineEdit::LeadingPosition);
+    mSearch->setMaximumWidth(322);
+    heading->addWidget(mSearch, 1);
+    auto* importButton = new QPushButton(ClassBoardIcons::ui("import"), tr("Importer"));
+    connect(importButton, &QPushButton::clicked, w->actionImport, &QAction::trigger);
+    connect(w->actionImport, &QAction::changed, importButton, [importButton, w]() { importButton->setEnabled(w->actionImport->isEnabled()); });
+    heading->addWidget(importButton);
+    root->addLayout(heading);
+    auto* controls = new QHBoxLayout;
+    auto* hint = new QLabel(tr("Dernière modification"));
+    hint->setObjectName("cbCaption");
+    controls->addWidget(hint, 1);
+    for (bool list : {false, true})
+    {
+        auto* b = new QToolButton;
+        b->setIcon(ClassBoardIcons::ui(list ? "list" : "tools"));
+        b->setToolTip(list ? tr("Liste") : tr("Galerie"));
+        b->setObjectName("cbAction");
+        b->setCheckable(true);
+        b->setAutoExclusive(true);
+        b->setChecked(!list);
+        b->setFixedSize(40, 40);
+        controls->addWidget(b);
+        connect(b, &QToolButton::clicked, this, [this, list]() { mList = list; updateSize(); });
+    }
+    root->addLayout(controls);
+    mEmpty = new QLabel;
+    mEmpty->setAlignment(Qt::AlignCenter);
+    mEmpty->setObjectName("cbCaption");
+    root->addWidget(mEmpty);
+    mCards = new QListWidget;
+    mCards->setObjectName("cbCards");
+    mCards->setItemDelegate(new CourseCard(mCards));
+    mCards->setViewMode(QListView::IconMode);
+    mCards->setMovement(QListView::Static);
+    mCards->setResizeMode(QListView::Adjust);
+    mCards->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    mCards->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    mCards->setMouseTracking(true);
+    mCards->setUniformItemSizes(true);
+    root->addWidget(mCards, 1);
+    content->insertWidget(0, this, 1);
+    mBack = new QPushButton(ClassBoardIcons::ui("previous"), tr("Mes cours"));
+    content->insertWidget(0, mBack, 0, Qt::AlignLeft);
+    connect(mBack, &QPushButton::clicked, this, [this]() { showCollection(mSection); });
+
+    connect(mSearch, &QLineEdit::textChanged, this, &ClassBoardCourses::refresh);
+    connect(mTree, &QTreeView::clicked, this, [this]() { setDetail(true); });
+    connect(mTree, &QTreeView::activated, this, [this]() {
+        if (UBApplication::applicationController->displayMode() == UBApplicationController::Document)
+            setDetail(true);
+    });
+    connect(mCards, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+        const auto rect = mCards->visualItemRect(item);
+        const auto pos = mCards->viewport()->mapFromGlobal(QCursor::pos());
+        select(item, menuTarget(rect).contains(pos), favoriteTarget(rect).translated(mList ? -44 : 0, mList ? 15 : 0).contains(pos));
+    });
+    connect(mCards, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {
+        if (isVisible())
+            select(item, false, false);
+    });
+    mCards->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mCards, &QListWidget::customContextMenuRequested, this, [this](QPoint pos) {
+        select(mCards->itemAt(pos), true, false);
+    });
+    auto* timer = new QTimer(this);
+    timer->setSingleShot(true);
+    timer->setInterval(120);
+    connect(timer, &QTimer::timeout, this, &ClassBoardCourses::refresh);
+    auto schedule = [this, timer]() { if (isVisible()) timer->start(); };
+    connect(model(), &QAbstractItemModel::dataChanged, this, schedule);
+    connect(model(), &QAbstractItemModel::rowsInserted, this, schedule);
+    connect(model(), &QAbstractItemModel::rowsRemoved, this, schedule);
+    connect(model(), &QAbstractItemModel::rowsMoved, this, schedule);
+    connect(model(), &QAbstractItemModel::modelReset, this, schedule);
+    connect(UBApplication::applicationController, &UBApplicationController::mainModeChanged,
+            this, [this](UBApplicationController::MainMode mode) {
+        if (mode == UBApplicationController::Document)
+            showCollection(0);
+    });
+}
+
+void ClassBoardCourses::setDetail(bool detail)
+{
+    mPages->setVisible(detail);
+    mZoom->setVisible(detail);
+    mBack->setVisible(detail);
+    setVisible(!detail);
+    UBApplication::mainWindow->documentToolBar->setVisible(detail);
+    for (int i = 0; i < mLinks.size(); ++i)
+        mLinks.at(i)->setChecked(!detail && mSection == i);
+}
+
+void ClassBoardCourses::showCollection(int section)
+{
+    mSection = section;
+    mTitle->setText(mLinks.at(section)->text());
+    mSearch->clear();
+    setDetail(false);
+    refresh();
+    mCards->scrollToTop();
+}
+
+void ClassBoardCourses::refresh()
+{
+    const auto query = mSearch->text().trimmed();
+    mIndexes.clear();
+    QHash<QPersistentModelIndex, QDateTime> modified;
+    QList<QModelIndex> folders = {model()->myDocumentsIndex()};
+    while (!folders.isEmpty())
+    {
+        auto folder = folders.takeLast();
+        for (int i = 0; i < model()->rowCount(folder); ++i)
+        {
+            const auto idx = model()->index(i, 0, folder);
+            if (!model()->isDocument(idx))
+            {
+                folders.append(idx);
+                continue;
+            }
+            auto doc = model()->proxyForIndex(idx);
+            if (doc && doc->name().contains(query, Qt::CaseInsensitive) && (mSection != 2 || doc->isInFavoriteList()))
+            {
+                mIndexes.append(idx);
+                modified.insert(idx, doc->lastUpdate());
+            }
+        }
+    }
+    std::stable_sort(mIndexes.begin(), mIndexes.end(), [&modified](const auto& a, const auto& b) {
+        return modified.value(a) > modified.value(b);
+    });
+    if (mSection == 1 && mIndexes.size() > 12)
+        mIndexes = mIndexes.mid(0, 12);
+    mCards->clear();
+    for (const auto& idx : mIndexes)
+    {
+        auto doc = model()->proxyForIndex(idx);
+        auto* item = new QListWidgetItem(doc->name(), mCards);
+        item->setData(Thumbnail, UBThumbnailAdaptor::thumbnailUrl(doc, 0).toLocalFile());
+        item->setData(Stamp, doc->lastUpdate().toMSecsSinceEpoch());
+        item->setData(Favorite, doc->isInFavoriteList());
+        const auto count = doc->pageCount();
+        item->setData(Details, (count > 1 ? tr("%1 pages").arg(count) : tr("%1 page").arg(count)) +
+                      " · " + doc->lastUpdate().toLocalTime().toString("dd/MM/yyyy HH:mm"));
+        item->setToolTip(doc->name());
+    }
+    mEmpty->setVisible(mIndexes.isEmpty());
+    mEmpty->setText(query.isEmpty() ? (mSection == 2 ? tr("Marquez un cours d’une étoile pour le retrouver ici.") :
+                     tr("Créez ou importez votre premier cours.")) : tr("Aucun cours ne correspond à votre recherche."));
+    updateSize();
+}
+
+void ClassBoardCourses::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    QTimer::singleShot(0, this, &ClassBoardCourses::updateSize);
+}
+
+void ClassBoardCourses::updateSize()
+{
+    int width = qMax(200, mCards->viewport()->width() - 18);
+    const int columns = mList ? 1 : qBound(1, width / 285, 5);
+    const QSize size(width / columns, mList ? 101 : qBound(225, width / columns * 3 / 4, 310));
+    mCards->setGridSize(size);
+    for (int i = 0; i < mCards->count(); ++i)
+        mCards->item(i)->setSizeHint(size);
+}
+
+void ClassBoardCourses::select(QListWidgetItem* item, bool menu, bool star)
+{
+    const int row = mCards->row(item);
+    if (row < 0 || row >= mIndexes.size())
+        return;
+    const auto idx = mIndexes.at(row);
+    if (!idx.isValid() || !model()->isDocument(idx))
+        return;
+
+    auto* docs = UBApplication::documentController;
+    auto* w = UBApplication::mainWindow;
+    mTree->setSelectedAndExpanded(idx);
+    docs->clearThumbnailsSelection();
+    if (docs->firstSelectedTreeIndex() != idx || mTree->selectionModel()->selectedRows().size() != 1)
+        return;
+    if (star)
+    {
+        w->actionAddDocumentToFavorites->trigger();
+        return;
+    }
+    if (menu)
+    {
+        QMenu actions(this);
+        auto* detail = actions.addAction(ClassBoardIcons::ui("pages"), tr("Gérer les pages"));
+        actions.addActions({w->actionOpen, w->actionRename, w->actionAddDocumentToFavorites, w->actionDuplicate});
+        auto* exportButton = qobject_cast<QToolButton*>(w->documentToolBar->widgetForAction(w->actionExport));
+        if (exportButton && exportButton->menu() && w->actionExport->isEnabled())
+        {
+            auto* formats = actions.addMenu(ClassBoardIcons::ui("export"), tr("Exporter"));
+            formats->addActions(exportButton->menu()->actions());
+        }
+        actions.addSeparator();
+        actions.addAction(w->actionDelete);
+        if (actions.exec(QCursor::pos()) == detail)
+            setDetail(true);
+        return;
+    }
+    docs->openSelectedItem();
+}

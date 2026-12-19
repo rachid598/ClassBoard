@@ -162,6 +162,8 @@ void ClassBoardToolsDrawer::buildCatalog()
 
     add("triangle", tr("Triangle"), "triangle", tr("FORMES"), "line", QColor("#2860F0"),
         QColor("#DBEAFE"), ActionKind::ShapeSvg, "nofill_triangle.svg", {"math"});
+    add("square", tr("Carré"), "carre", tr("FORMES"), "rect", QColor("#2860F0"),
+        QColor("#DBEAFE"), ActionKind::ShapeSvg, "nofill_square.svg", {"math"});
     // Classe & oral
     add("timer", tr("Minuteur"), "minuteur temps chronometre pair work oral", sClasse,
         "timer", QColor("#2563EB"), QColor("#DBEAFE"),
@@ -307,6 +309,7 @@ void ClassBoardToolsDrawer::setShapesOnly(bool enabled)
 {
     mShapes = enabled;
     mChipHost->setVisible(!enabled);
+    mSearchEdit->setPlaceholderText(enabled ? tr("Rechercher une forme") : tr("Rechercher un outil"));
     mSearchEdit->clear();
     if (auto* title = findChild<QLabel*>("cbDrawerTitle"))
         title->setText(enabled ? tr("Formes") : tr("Outils pédagogiques"));
@@ -359,7 +362,7 @@ void ClassBoardToolsDrawer::rebuildFilterChips()
         chips << Chip{"classe", tr("Classe")};
     chips << Chip{"all", tr("Tous")};
 
-    if (!ClassBoardProfile::effectiveFavorites().isEmpty())
+    if (ClassBoardProfile::showFavoritesBar() && !ClassBoardProfile::effectiveFavorites().isEmpty())
         chips.prepend(Chip{"favorites", tr("Favoris")});
     mActiveFilter = chips.first().id;
 
@@ -417,9 +420,10 @@ void ClassBoardToolsDrawer::rebuildGrid()
             continue;
         }
 
-        if (!sectionOrder.contains(entry.section))
-            sectionOrder << entry.section;
-        grouped[entry.section] << entry;
+        const QString section = mShapes ? tr("FORMES") : entry.section;
+        if (!sectionOrder.contains(section))
+            sectionOrder << section;
+        grouped[section] << entry;
     }
 
     if (sectionOrder.isEmpty())
@@ -458,7 +462,8 @@ void ClassBoardToolsDrawer::rebuildGrid()
                 fg = fg.lighter(135);
             }
 
-            const QString res = QStringLiteral(":/classboard/tools/%1.svg").arg(entry.iconName);
+            const QString res = entry.id == "triangle" ? QStringLiteral(":/classboard/ui/triangle.svg")
+                : QStringLiteral(":/classboard/tools/%1.svg").arg(entry.iconName);
             card->setIcon(ClassBoardTheme::duotoneIcon(res, fg, bg, 38, 12));
             card->setIconSize(QSize(38, 38));
             card->setText(entry.label);

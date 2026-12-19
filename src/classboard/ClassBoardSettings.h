@@ -58,4 +58,3 @@ private:
     QList<QToolButton*> mNav;
     QList<QToolButton*> mThemes;
 };
-

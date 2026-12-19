@@ -141,6 +141,7 @@ UBDesktopAnnotationController::UBDesktopAnnotationController(QObject *parent, UB
         "QPushButton { background: #FFB454; color: #522304; border-radius: 16px; "
         "font-size: 14px; font-weight: 700; padding: 8px 18px; border: 1px solid #ED9028; }");
     auto* mouseShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), mTransparentDrawingView);
+    mouseShortcut->setContext(Qt::ApplicationShortcut);
     connect(mouseShortcut, &QShortcut::activated, mDesktopBanner, &QPushButton::click);
     connect(mDesktopBanner, &QPushButton::clicked, UBApplication::mainWindow->actionSelector, &QAction::trigger);
     mDesktopBanner->adjustSize();
@@ -454,6 +455,12 @@ void UBDesktopAnnotationController::updateBackground()
         }
         else
         {
+            // ClassBoard : en annotation, donner le focus clavier à la surface de dessin.
+            if (mTransparentDrawingView->isVisible() && !mDesktopBanner->isVisible())
+            {
+                mTransparentDrawingView->activateWindow();
+                mTransparentDrawingView->setFocus(Qt::ShortcutFocusReason);
+            }
             mDesktopBanner->adjustSize();
             mDesktopBanner->move((mTransparentDrawingView->width() - mDesktopBanner->width()) / 2, 14);
             mDesktopBanner->show();

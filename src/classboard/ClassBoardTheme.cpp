@@ -169,7 +169,7 @@ void ClassBoardTheme::apply()
         QToolBar QToolButton { font-weight: 600; color: %2; height: 44px; margin: 2px; padding: 3px 8px; border-radius: 12px; }
         QToolBar QToolButton:hover, QToolButton#cbAction:hover, QPushButton:hover { background: %7; }
         QToolBar QToolButton:checked, QPushButton:checked { background: %4; color: %5; }
-        QPushButton, QComboBox, QDialog QLineEdit, QLineEdit#ubWebBrowserLineEdit, QSpinBox {
+        QPushButton, QComboBox, QDialog QLineEdit, QLineEdit#cbSearch, QLineEdit#ubWebBrowserLineEdit, QSpinBox {
             background: %1; color: %2; border: 1px solid %3; padding: 6px 12px; min-height: 28px; border-radius: 11px;
         }
         QPushButton:default, QPushButton#cbPrimary, QToolButton#cbPrimary {
@@ -190,11 +190,11 @@ void ClassBoardTheme::apply()
         QSlider::sub-page:horizontal { background: %5; }
         QSlider::handle:horizontal { border-color: %5; }
         QFrame#cbSheet, QWidget#cbPanel { background: %1; border-radius: 20px; border: 1px solid %3; }
-        QLabel#cbHeading { font-size: 24px; font-weight: 800; color: %2; }
-        QLabel#cbCaption { color: %6; font-size: %9px; }
+        QLabel#cbHeading { font-family: "Manrope"; font-size: 26px; font-weight: 800; color: %2; }
+        QLabel#cbCaption { font-family: "Manrope"; color: %6; font-size: %9px; }
         QWidget#cbBase, QDialog#cbSettings { background: %8; }
-        QFrame#cbSidebar, QFrame#cbHeadingBar { background: %1; border: 1px solid %3; }
-        QFrame#cbSidebar QToolButton#cbAction { text-align: left; padding-left: 12px; }
+        QWidget#cbSidebar, QFrame#cbHeadingBar, QWidget#topLeftWidget { background: %1; border: 1px solid %3; }
+        QWidget#cbSidebar QToolButton#cbAction { text-align: left; padding-left: 12px; }
         QDialog#cbSettings QGroupBox {
             background: %1; color: %2; border: 1px solid %3; padding: 22px 14px 12px 14px;
             margin-top: 16px; border-radius: 16px; font-weight: 800;
@@ -212,6 +212,7 @@ void ClassBoardTheme::apply()
         QDialog#cbSettings QCheckBox::indicator:checked, QDialog#cbSettings QRadioButton::indicator:checked {
             background: #5644DF; border-color: #5644DF; image: url(:/classboard/ui/check-white.svg);
         }
+        QListWidget#cbCards { background: %8; border: 0; }
         QToolTip { color: %2; background: %1; border: 1px solid %3; padding: 8px; }
     )").arg(c.surface.name(), c.text.name(), c.border.name(), c.accentSoft.name(), c.accent.name(),
             c.textSecondary.name(), c.surfaceAlt.name(), c.window.name(),

@@ -4,6 +4,10 @@ target_sources(${PROJECT_NAME} PRIVATE
     ClassBoardWorkspace.h
     ClassBoardSettings.cpp
     ClassBoardSettings.h
+    ClassBoardCourses.cpp
+    ClassBoardCourses.h
+    ClassBoardSession.cpp
+    ClassBoardSession.h
     ClassBoardBackgroundPopover.cpp
     ClassBoardBackgroundPopover.h
     ClassBoardBoardChrome.cpp

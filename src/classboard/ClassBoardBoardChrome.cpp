@@ -42,6 +42,7 @@
 #include "core/UBPersistenceManager.h"
 #include "core/UBSettings.h"
 #include "document/UBDocumentProxy.h"
+#include "document/UBDocumentController.h"
 #include "domain/UBGraphicsScene.h"
 #include "gui/UBLeftPalette.h"
 #include "gui/UBMainWindow.h"
@@ -148,14 +149,6 @@ namespace
         return icon;
     }
 
-    QFrame* hairlineH(QWidget* parent)
-    {
-        QFrame* line = new QFrame(parent);
-        line->setObjectName("cbDividerH");
-        line->setFixedHeight(1);
-        return line;
-    }
-
     QFrame* hairlineV(QWidget* parent)
     {
         QFrame* line = new QFrame(parent);
@@ -182,7 +175,9 @@ ClassBoardBoardChrome::ClassBoardBoardChrome(QWidget* container, QObject* parent
         mMenuButton->setObjectName("cbLogoBtn");
         mMenuButton->setIcon(QIcon(":/images/ClassBoard.png"));
         mMenuButton->setIconSize(QSize(34, 34));
-        mMenuButton->setFixedSize(40, 40);
+        mMenuButton->setFixedSize(55, 40);
+        mMenuButton->setText(QStringLiteral("⌄"));
+        mMenuButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         mMenuButton->setCursor(Qt::PointingHandCursor);
         mMenuButton->setFocusPolicy(Qt::NoFocus);
         mMenuButton->setToolTip(tr("Menu ClassBoard"));
@@ -696,7 +691,7 @@ void ClassBoardBoardChrome::place(const QRect& area)
         mRailHeight = cap;
         rebuildToolIcons();
     }
-    const bool title = area.width() >= 840 && ClassBoardProfile::showTitle();
+    const bool title = area.width() >= 900 && ClassBoardProfile::showTitle();
     mTitleButton->setVisible(title);
     mSaveDot->setVisible(title);
     mBackgroundsButton->setToolButtonStyle(area.width() < 760 ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
@@ -783,6 +778,8 @@ void ClassBoardBoardChrome::setVisible(bool visible)
 {
     mVisible = visible;
     mNavigation->setVisible(visible);
+    if (visible)
+        mNavigation->refresh(UBApplicationController::Board, mCompact);
 
     for (QFrame* pill : {mDocumentBar, mModeBar, mToolRail, mZoomBar, mPageBar})
         pill->setVisible(visible);
@@ -1038,8 +1035,16 @@ void ClassBoardBoardChrome::renameCurrentDocument()
     if (!ok || name.isEmpty() || name == doc->name())
         return;
 
-    doc->setMetaData(UBSettings::documentName, name);
-    UBPersistenceManager::persistenceManager()->persistDocumentMetadata(doc);
+    auto* tree = UBPersistenceManager::persistenceManager()->mDocumentTreeStructureModel;
+    const auto index = tree->indexForProxy(doc);
+    if (!index.isValid() || name.contains("+!##s"))
+    {
+        QMessageBox::warning(mContainer, tr("Renommer ce cours"), tr("Ce nom de cours ne peut pas être utilisé."));
+        return;
+    }
+    const auto unique = tree->adjustNameForParentIndex(name, index.parent());
+    if (tree->setData(index, unique, Qt::EditRole))
+        emit tree->dataChanged(index, index);
     refreshDocumentInfo();
 }
 
