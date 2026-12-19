@@ -1222,6 +1222,18 @@
         <source>Quitter ClassBoard</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Fermer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rechercher un support</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Annuler</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -1307,6 +1319,18 @@
     </message>
     <message>
         <source>Autres</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page active</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nouvelle page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bibliothèque</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
