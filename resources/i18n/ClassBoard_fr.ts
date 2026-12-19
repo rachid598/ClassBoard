@@ -297,6 +297,26 @@
         <source>Exporter</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Nouveau dossier</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Organiser les cours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Corbeille</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nom du dossier</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Renommer…</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ClassBoardDisciplines</name>
