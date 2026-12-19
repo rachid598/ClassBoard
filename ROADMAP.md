@@ -2,7 +2,7 @@
 
 Priorité : une version **stable et installable** avant d'ajouter des fonctionnalités.
 
-## ✅ 0.1 — Socle (version actuelle)
+## ✅ 0.1 — Socle
 
 - Socle OpenBoard 1.7.7, renommé ClassBoard, interface française par défaut
 - Assistant de disciplines, profil enseignant, barre de favoris
@@ -14,14 +14,21 @@ Priorité : une version **stable et installable** avant d'ajouter des fonctionna
 
 - [ ] Tests sur TBI et vidéoprojecteurs interactifs **Epson réels** (stylet, tactile, multi-écran)
 - [ ] Vérification du déploiement MSI silencieux sur un réseau **Kwartz**
-- [ ] Enregistrement direct sur lecteur réseau : choix du dossier des documents dans « Mon profil »
+- [x] Choix du dossier dans **Paramètres › Cours et sauvegarde**. Le réseau reste à tester sur site.
 - [ ] Barre de favoris en mode bureau (annotation sur Windows)
-- [ ] Bascule souris/annotation plus visible en mode bureau (cadre coloré, raccourci clavier documenté)
-- [ ] Récupération après plantage : dialogue explicite au redémarrage
+- [x] Bandeau orange et retour à la souris avec Échap en mode Bureau
+- [x] Reprise du dernier enregistrement automatique sur une copie
 - [ ] Vérifier la licence des polices *Écriture A/B* et *GETypoLibre* héritées d'OpenBoard
       (retirées par Open-Sankoré CE pour raison de licence)
 
-## 0.3 — Modules disciplinaires (web, hors connexion)
+## 0.3 — Interface en test
+
+- [x] Navigation commune, outils personnalisables et paramètres en onze rubriques
+- [x] Galerie, outils de recherche, dossiers, favoris et organisation détaillée des cours
+- [x] Fonds pointillés, lignage et portées, export UBZ et impression depuis le tableau
+- [ ] Valider l’ergonomie sur les postes et les tableaux de l’établissement
+
+## Modules disciplinaires envisagés
 
 | Discipline | Modules prévus |
 |---|---|

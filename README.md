@@ -14,31 +14,33 @@ et des outils de classe.
 > 🇫🇷 Interface en français par défaut · hors connexion · sans compte · sans abonnement ·
 > sans télémétrie · sans droits administrateur · licence GPL-3.0
 
+> Cette branche contient **ClassBoard 0.3 en test**. Pour essayer l’interface
+> sur Windows, décompressez la version portable dans un nouveau dossier et
+> importez une copie d’un cours. Les [versions publiées](https://github.com/rachid598/ClassBoard/releases)
+> restent disponibles séparément.
+
 <p align="center">
-  <img src="docs/images/tableau-clair.png" width="49%" alt="Tableau ClassBoard en thème clair, avec la barre de favoris et la règle">
-  <img src="docs/images/assistant-disciplines.png" width="49%" alt="Assistant de premier lancement : choix des disciplines">
-</p>
-<p align="center">
-  <img src="docs/images/minuteur.png" width="32%" alt="Widget Minuteur">
-  <img src="docs/images/tirage-au-sort.png" width="32%" alt="Widget Tirage au sort">
-  <img src="docs/images/tableau-sombre-fonds.png" width="32%" alt="Thème sombre et fonds Seyès">
+  <img src="docs/images/tableau-clair.png" width="100%" alt="Cours de géométrie sur le tableau avec les outils à droite">
+  <img src="docs/images/documents.png" width="49%" alt="Galerie des cours et dossiers">
+  <img src="docs/images/mon-profil.png" width="49%" alt="Paramètres de la barre d’outils">
 </p>
 
-*Captures réalisées sous Linux pendant le développement ; l'interface est identique sous Windows.*
+*Captures de l’application sous Ubuntu avec des cours fictifs. Les fenêtres système peuvent varier sous Windows.*
 
 ## Ce que ClassBoard apporte
 
 | | |
 |---|---|
 | **Assistant de premier lancement** | L'enseignant choisit sa ou ses disciplines (15 au choix). ClassBoard propose les outils et favoris adaptés, sans rien cloisonner. |
-| **Barre de favoris** | Une barre verticale à gauche du tableau : règle, compas, minuteur, tirage au sort… selon les disciplines. Personnalisable. |
-| **Interface modernisée** | Style Fluent (Windows 11), icônes au trait, libellés sous les outils, gros boutons (100/125/150 %), thème clair ou sombre. |
-| **Outils de classe** | Nouveaux **Minuteur** et **Tirage au sort** (élève sans remise, groupes, dés), hors connexion. |
+| **Tableau** | Barre de sept outils à droite ou à gauche, réglages du stylo au pied du tableau, pages et zoom accessibles en permanence. |
+| **Mes cours** | Galerie ou liste, recherche, dossiers, cours récents, favoris et reprise sur une copie après une interruption. |
+| **Paramètres** | Onze rubriques, thèmes Clair, Ardoise et Système, taille des commandes, contrastes et ordre des outils. |
+| **Outils de classe** | Minuteur, Tirage au sort, Vocabulaire, Étiquettes et Lecteur audio, utilisables hors connexion. |
 | **Écriture scolaire** | Fonds **Seyès** activés, polices **Marelle** (cursive officielle de l'Éducation nationale) et **Écolier**. |
 | **Déploiement** | Installateur `.exe` (sans droits administrateur), `.msi` pour déploiement silencieux (Kwartz, GPO), version portable `.zip`. |
 | **Vie privée** | Aucune requête réseau automatique : la recherche de mises à jour vers les serveurs d'OpenBoard est désactivée. |
 
-Tout ce qu'OpenBoard sait faire reste disponible : stylo, surligneur, gomme, formes et
+ClassBoard conserve le moteur d’OpenBoard pour le stylo, le surligneur, la gomme, les formes et la
 reconnaissance de formes, texte, images, annuler/rétablir, pointeur laser, annotation du
 bureau Windows, import et annotation PDF, captures, multipage, fonds, audio/vidéo,
 masque/rideau/projecteur, instruments (règle, équerre, rapporteur, compas, repère),
@@ -95,6 +97,10 @@ l'exception de liaison OpenSSL héritée d'OpenBoard (voir [COPYRIGHT](COPYRIGHT
   d'**Open-Sankoré** (© GIP ENA) et d'**Uniboard** (© Mnemis SA).
 - Polices **Marelle** © Ministère de l'Éducation nationale (OFL-1.1) et **Écolier Court**
   © Jean-Marie Douteau (OFL-1.1), reprises d'[Open-Sankoré Community Edition](https://github.com/davidguyomarch/Sankore).
-- Icônes, assistant, profil, widgets Minuteur et Tirage au sort : contributeurs ClassBoard (GPL-3.0).
+- Les [licences de Lucide et Feather](resources/classboard/ui/LICENSE-Lucide.txt)
+  accompagnent les icônes de navigation. La police [Manrope](resources/classboard/ui/OFL-Manrope.txt)
+  est embarquée sous licence OFL.
+- Les autres icônes, l’assistant, le profil et les widgets de classe sont fournis
+  par les contributeurs de ClassBoard sous GPL-3.0.
 
 ClassBoard n'est ni affilié ni approuvé par l'Open Education Foundation ou Epson.

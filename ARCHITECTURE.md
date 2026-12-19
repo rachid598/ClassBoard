@@ -35,15 +35,20 @@ ClassBoard/
 │       ├── ClassBoardDisciplines    catalogue des 15 disciplines et de leurs favoris
 │       ├── ClassBoardTheme          thème clair/sombre, couleurs, feuille de style
 │       ├── ClassBoardIcons          jeu d'icônes SVG appliqué aux actions à l'exécution
-│       ├── ClassBoardSetupDialog    assistant de premier lancement + « Mon profil »
-│       ├── ClassBoardBoardChrome    barres flottantes du tableau (disposition de la maquette)
-│       └── ClassBoardFavoritesPalette  barre de favoris à gauche du tableau
+│       ├── ClassBoardSetupDialog    accueil et sélection des disciplines
+│       ├── ClassBoardWorkspace      navigation, menus et actions des différents modes
+│       ├── ClassBoardBoardChrome    barres du tableau, pages, zoom, titre et outils
+│       ├── ClassBoardToolsDrawer    formes, outils recherchables et favoris
+│       ├── ClassBoardBackgroundPopover  fonds de page et aperçus
+│       ├── ClassBoardCourses        galerie et lien avec la gestion des pages
+│       ├── ClassBoardSettings       réglages du profil et contrôles natifs
+│       └── ClassBoardSession        reprise, impression et raccourcis
 ├── resources/
-│   ├── classboard/           ★ icônes SVG (disciplines, outils), logo, classboard.qrc
+│   ├── classboard/           ★ logo, icônes SVG, Manrope, licences et classboard.qrc
 │   ├── etc/ClassBoard.css    ★ thème clair (ClassBoard-dark.css : thème sombre)
 │   ├── etc/ClassBoard.config réglages par défaut (anciennement OpenBoard.config)
 │   ├── customizations/fonts  polices (dont Marelle, Écolier)
-│   └── library/applications  widgets web ; ★ Minuteur.wgt, ★ TirageAuSort.wgt
+│   └── library/applications  widgets web, dont les cinq outils de classe hors ligne
 ├── tests/                    ★ tests Qt Test + contrôle des widgets (CTest)
 ├── scripts/windows/          ★ build.ps1, deploy.ps1, smoke-test.ps1, package.ps1
 ├── packaging/windows/        ★ ClassBoard.iss (Inno Setup), ClassBoard.wxs (WiX 5)
@@ -53,32 +58,46 @@ ClassBoard/
 
 ### Points d'accroche dans le moteur OpenBoard
 
-Toutes les retouches sont courtes et marquées `// ClassBoard :` pour faciliter les fusions.
+Les modifications de l’amont portent un commentaire `// ClassBoard :`.
 
-| Fichier | Retouche |
+| Fichier | Intégration |
 |---|---|
-| `core/UBApplication.cpp` | nom de l'application, thème, langue française par défaut, assistant au démarrage, icônes, entrée de menu « Mon profil », garde dans `eventFilter` |
-| `core/UBSettings.cpp` | mode portable (`portable.txt`) |
-| `core/UBApplicationController.cpp` | aucune requête si l'URL de mise à jour est vide |
-| `core/UBPreferencesController.cpp` | mentions légales ClassBoard, masquage des mises à jour |
-| `board/UBBoardPaletteManager.*` | création, placement et visibilité de la barre de favoris et des barres flottantes ; onglets latéraux décalés sous les barres du haut |
-| `core/UBApplicationController.cpp` | barre d'outils d'OpenBoard masquée en mode tableau (remplacée par les barres flottantes) |
-| `board/UBBoardController.*` | signal `autosaved()` (affichage « Enregistré automatiquement ») |
-| `gui/UBZoomPalette.cpp` | ancienne bulle de zoom désactivée (remplacée par la barre de zoom) |
-| `gui/UBStylusPalette.cpp` | taille des boutons et libellés selon le profil ; Annuler/Rétablir ajoutés ; outils « zoom » masqués |
-| `gui/UBActionPalette.cpp`, `gui/UBFloatingPalette.cpp` | couleurs du thème |
-| `desktop/UBDesktopPalette.cpp` | icônes ClassBoard en mode bureau |
+| `core/UBApplication.cpp` | Initialise l’accueil, le thème et le profil, puis installe la navigation et la reprise une fois les contrôleurs disponibles. |
+| `core/UBSettings.cpp` | Gère le mode portable et le choix du dossier des cours. |
+| `core/UBPreferencesController.cpp` | Réutilise les objets de la fenêtre Qt Designer et leurs connexions dans les onze rubriques de `ClassBoardSettings`. |
+| `board/UBBoardPaletteManager.*` | Crée et positionne les commandes sans modifier la scène projetée. |
+| `board/UBBoardController.cpp` | Signale la sauvegarde et actualise l’intervalle d’enregistrement. |
+| `document/UBDocumentController.cpp` | Conserve le modèle des dossiers, les contrôles d’import et la gestion détaillée des pages. |
+| `desktop/UBDesktopPalette.*`, `desktop/UBDesktopAnnotationController.*` | Gèrent la palette du bureau, le bandeau d’annotation et le retour à la souris. |
+| `tools/UBGraphicsCache.*`, `gui/UBCachePropertiesWidget.cpp` | Partagent le projecteur de la page avec les commandes du tableau. La scène possède le masque et le libère une seule fois. |
+| `web/UBWebController.cpp` | Intègre les commandes Web à la navigation partagée. |
+| `core/UBPersistenceManager.cpp` | Renouvelle les identifiants de pages sur la copie lors d’une duplication. |
+| `domain/UBGraphicsScene.cpp`, `adaptors/UBSvgSubsetAdaptor.cpp` | Dessinent, lisent et enregistrent les nouveaux fonds. |
 
-### Disposition du tableau (maquette validée)
+### Navigation et documents
 
-La grande barre d'outils d'OpenBoard est masquée en mode tableau. `ClassBoardBoardChrome`
-pose des barres flottantes aux coins (document, modes, zoom, pages) et la barre des
-couleurs au-dessus de la barre des outils. Toutes réutilisent les **actions existantes**
-d'OpenBoard (`actionBack`, `actionNewPage`, `actionBackgrounds`, groupes de couleurs
-`UBToolbarButtonGroup`…) : aucune logique du tableau n'est dupliquée. Les actions de la
-barre masquée sont rattachées à la fenêtre pour garder les raccourcis (Ctrl+Z…).
-Les pages par défaut sont au format 16:9 (`DefaultPageSize` = 1696×960) pour remplir
-les écrans de TBI actuels.
+`ClassBoardWorkspace` et `ClassBoardBoardChrome` appellent les `QAction` existantes
+pour conserver les raccourcis et les règles d’activation. La barre du moteur reste
+instanciée. L’ordre visuel choisi par l’enseignant ne modifie pas les groupes d’actions.
+
+`ClassBoardCourses` associe les vignettes à des `QPersistentModelIndex` du modèle
+documentaire et charge uniquement les images visibles. Les filtres, les dossiers et
+la recherche travaillent sur les métadonnées. L’ouverture, le classement, les favoris,
+l’export et la suppression passent par le modèle et les contrôleurs du moteur.
+
+Le signal `autosaved()` mémorise le dossier et l’index de page dans le profil.
+Une fermeture normale efface ce repère. Après une interruption, la reprise vérifie
+que le cours existe encore dans les documents, puis propose une copie. La récupération
+est limitée au contenu déjà enregistré.
+
+### Compatibilité des fonds
+
+Les pages restent des SVG dans le conteneur UBZ. Les fonds historiques gardent
+leur représentation. Les nouveaux fonds portent un attribut facultatif
+`data-classboard-paper` (`dots`, `lines`, `seyes` ou `staves`). Un lecteur qui
+ignore cet attribut voit un fond uni pour le pointillé ou les portées et un
+lignage standard pour les deux fonds d’écriture. Réenregistrer avec un ancien
+lecteur peut donc supprimer le détail du fond.
 
 ## 3. Données et vie privée
 

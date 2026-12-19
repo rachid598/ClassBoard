@@ -1,7 +1,7 @@
 # HANDOVER — reprendre le développement de ClassBoard
 
 Document de passation destiné à un développeur ou une IA qui reprend le projet.
-**À tenir à jour à chaque étape importante.** Dernière mise à jour : 2026-11-27.
+**À tenir à jour à chaque étape importante.** Mis à jour le 19 décembre 2026.
 
 ## 1. Le projet en une minute
 
@@ -9,38 +9,61 @@ Document de passation destiné à un développeur ou une IA qui reprend le proje
   interactifs Epson, Windows 10/11, réseau Kwartz), pour toutes les disciplines.
 - **Base** : fork d'OpenBoard 1.7.7 (branche `master` amont, historique conservé,
   remote `upstream` = https://github.com/OpenBoard-org/OpenBoard).
-- **Dépôt** : https://github.com/rachid598/ClassBoard (privé). Branche de travail :
-  `claude/gifted-turing-1gc7gi` (c'est aussi, à ce jour, la seule branche du dépôt).
+- Le [dépôt public](https://github.com/rachid598/ClassBoard) conserve la branche
+  par défaut `claude/gifted-turing-1gc7gi`. La refonte 0.3 est en essai sur
+  `codex/classboard-0.3-interface`. Aucun tag de publication pour cet essai.
 - **Langage** : C++17 / Qt 6 (6.8.3 sous Windows, 6.4 sous Ubuntu 24.04). Pas de Rust (voir ARCHITECTURE.md).
 - **Contraintes** : hors connexion, sans compte, sans télémétrie, RGPD, sans droits
   administrateur, GPL-3.0, interface française par défaut.
 
-## 2. Ce qui est fait (v0.2.1)
+## 2. Version 0.3 en test
 
-| Domaine | État | Où |
-|---|---|---|
-| Import OpenBoard + historique | ✅ | — |
-| Renommage ClassBoard + nouveau logo 2026 (SVG/PNG/ICO multi-tailles) | ✅ | `resources/classboard/classboard.svg`, `resources/win/ClassBoard.ico`, `UBApplication.cpp` |
-| Français par défaut | ✅ | `UBApplication::setupTranslators` |
-| Pas de requête réseau de mise à jour | ✅ | `ClassBoard.config`, `UBApplicationController::checkUpdate` |
-| Profil enseignant + 15 disciplines + côté de la barre + dossier documents Kwartz | ✅ testé | `src/classboard/ClassBoardProfile*`, `ClassBoardDisciplines*`, `UBSettings.cpp` |
-| Accueil 1 écran (tuiles bicolores) + « Mes matières et préférences » (live) | ✅ vérifié visuellement (Linux/Xvfb) | `ClassBoardSetupDialog*` |
-| Barre verticale moderne à droite + zoom/Main permanents + renommage & export PDF 1-clic | ✅ vérifié visuellement (Linux/Xvfb, clair et ardoise) | `ClassBoardBoardChrome*` |
-| Mode Bureau : barre à droite + Annuler (`Ctrl+Z`) + bandeau orange d'annotation | ✅ vérifié (Linux build + code) | `UBDesktopPalette*`, `UBDesktopAnnotationController*` |
-| Mode Documents : boutons tactiles `−` / `+` autour du zoom des vignettes | ✅ vérifié visuellement (Linux/Xvfb) | `src/document/UBDocumentController.cpp` |
-| Tiroir « Outils pédagogiques » (disciplines + formes rapides + export PDF) + Sélecteur de fonds | ✅ vérifié visuellement (Linux/Xvfb) | `ClassBoardToolsDrawer*`, `ClassBoardBackgroundPopover*` |
-| Thème clair (blanc défaut) / ardoise sombre 1-clic, icônes bicolores | ✅ vérifié (Linux) | `ClassBoardTheme*`, `ClassBoardIcons*`, `resources/etc/ClassBoard*.css` |
-| 5 widgets hors connexion : Minuteur, Tirage au sort, Vocabulaire, Étiquettes, **Lecteur audio** (vitesse + boucle A-B) | ✅ vérifié (Linux, CTest widgets hors connexion OK) | `resources/library/applications/*.wgt` |
-| Seyès, polices Marelle/Écolier | ✅ | `ClassBoard.config`, `resources/customizations/fonts` |
-| Mode portable | ✅ (logique testée, pas testé sous Windows réel) | `UBSettings::userDataDirectory`, `ClassBoardProfile::isPortable` |
-| CI Linux + Windows x64 + GitHub Release auto sur tag `v*` | ✅ (`v0.2.0` publiée, `v0.2.1` en cours) | `.github/workflows/build.yml`, `scripts/windows/*`, `packaging/windows/*` |
-| Documentation | ✅ | `README.md`, `docs/`, `ARCHITECTURE.md`, `ROADMAP.md`… |
+| Fonction | Point d’entrée |
+|---|---|
+| Choix des 15 matières et profil enseignant | `ClassBoardSetupDialog`, `ClassBoardDisciplines`, `ClassBoardProfile` |
+| Couleurs, contrastes et typographie embarquée | `ClassBoardTheme`, `ClassBoardIcons`, `resources/classboard/ui/` |
+| Commandes communes, barre latérale, titre et miniatures | `ClassBoardWorkspace`, `ClassBoardBoardChrome` |
+| Fonds, modèles de page, formes et favoris | `ClassBoardBackgroundPopover`, `ClassBoardToolsDrawer` |
+| Onze rubriques de réglages | `ClassBoardSettings`, `UBPreferencesController` |
+| Galerie, dossiers, recherche, récents, favoris et organisation détaillée | `ClassBoardCourses`, `UBDocumentController` |
+| Impression, raccourcis et copie de reprise | `ClassBoardSession` |
+| Palette Bureau et retour à la souris | `UBDesktopPalette`, `UBDesktopAnnotationController` |
+| Navigateur et captures | `UBWebController` |
+| Minuteur, Tirage au sort, Vocabulaire, Étiquettes, Lecteur audio | `resources/library/applications/*.wgt` |
+| Version portable, dossier des cours et profil | `UBSettings`, `ClassBoardProfile` |
 
-Captures réelles mises à jour : `docs/images/` (prises sous Linux/Xvfb 1600×900).
+Essais effectués sous Ubuntu 24.04 ARM64 avec Qt 6.4 et Xvfb sur des profils
+temporaires. Les captures de `docs/images/` illustrent des cours fictifs en 1440 × 900.
+Le démarrage, le tableau, le menu, la barre d’outils et les dossiers ont également
+été vérifiés en 1280 × 720.
+
+- CTest couvre le profil, l’ordre des outils, le mode portable et les ressources des widgets.
+- Essais en application avec pointeur simulé, changement de page, fonds, galerie,
+  favoris, thèmes, réglages, navigation Web et retour du bureau avec Échap.
+- Capture Web vers une nouvelle page. Sous X11, annotation d’un exercice externe,
+  clic sur le bouton entouré après Échap, annulations successives, effacement et
+  fermeture normale vérifiée sous GDB. Les zones de clic suivent le tracé.
+- Projecteur rond et carré, mode par pression ou fixe, fermeture au bouton et
+  par Échap, changement de page, réouverture et fermeture normale sous GDB.
+- Import en renommant la copie en cas de conflit, mise à la corbeille et retour par
+  glisser-déposer. Les deux SVG du document d’origine restent identiques.
+- Export PDF et aller-retour UBZ sur deux pages avec tracés et minuteur. Essai du
+  mode portable Linux dans un répertoire temporaire, import et lancement du minuteur.
+- Compatibilité testée avec la version 0.2.2 recompilée à partir de `303f322`.
+  Après import et réexport en 0.3, les SVG des deux pages du cours témoin ne
+  diffèrent que par leur identifiant. Les deux miniatures sont identiques.
+  Les métadonnées reflètent le nouveau document, son dossier et la date d’import.
+  En sens inverse, la 0.2.2 lit le dessin et le minuteur, avec un fond uni à la
+  place des pointillés.
+- Interruption provoquée après enregistrement automatique puis ouverture d’une copie
+  sur la deuxième page. Les empreintes des deux SVG sources sont restées identiques.
+  Les changements postérieurs à l’enregistrement restent hors de portée de la reprise.
 
 ## 3. Ce qui n'a PAS été vérifié
 
-- **Aucun test sur un TBI Epson réel**, ni sur écran tactile/stylet réel.
+- Matériel Epson, toucher et pression du stylet, projection sur plusieurs écrans.
+- Impression sur papier, campagne complète des formats, macOS et Wayland.
+- Le test de démarrage Windows de la CI ne simule pas un cours en classe.
 - Déploiement MSI et sauvegarde sur un partage réseau **Kwartz** réel.
 - Import des fichiers **Workspace `.gwb`** : non étudié en pratique (aucun fichier d'exemple).
 
@@ -59,7 +82,9 @@ Releases téléchargeables : https://github.com/rachid598/ClassBoard/releases
 - **Publication de Release** : pousser un tag `vX.Y.Z` (`git tag vX.Y.Z && git push origin vX.Y.Z`)
   déclenche automatiquement le job `release` (`softprops/action-gh-release@v2`) qui joint les
   4 fichiers Windows x64 à la GitHub Release.
-- Les exécutions s'enchaînent sans annulation (`cancel-in-progress: false`).
+- Pour la 0.3, consulter les [compilations du code de la branche de test](https://github.com/rachid598/ClassBoard/actions/runs/50516625748).
+  Les artefacts de test sont conservés 30 jours.
+- Les exécutions s’enchaînent sans annulation (`cancel-in-progress: false`).
 - Les modifications de `*.md` et `docs/**` seules ne déclenchent pas la CI.
 
 Corrections déjà faites :
@@ -86,7 +111,7 @@ Corrections déjà faites :
 - Ubuntu : la compilation exige `libpoppler-private-dev` (en-têtes Splash).
 - Les traductions françaises (`resources/i18n/OpenBoard_fr.ts`) ont été adaptées
   (« ClassBoard ») ; les nouvelles chaînes ClassBoard sont écrites directement en
-  français dans `tr()` (pas encore de fichier `.ts` dédié).
+  français dans `tr()` et répertoriées dans `resources/i18n/ClassBoard_fr.ts`.
 - `OpenBoard.pro` et les fichiers `OpenBoard_*.ts` gardent leur nom pour faciliter les
   fusions amont ; la cible produite est `ClassBoard.exe` (`TARGET` dans `.pro`), et
   `classboard` sous Linux (`OUTPUT_NAME` CMake ; projet CMake toujours nommé `openboard`).
@@ -95,10 +120,11 @@ Corrections déjà faites :
 
 ## 6. Prochaines étapes conseillées (par priorité)
 
-1. Télécharger `v0.2.1` depuis GitHub Releases et **tester sur un vrai TBI Epson** + poste Kwartz.
+1. Tester la version portable de la branche sur un poste Epson avec des copies de cours.
+   Contrôler le stylet, le toucher, la projection, les raccourcis et le réseau Kwartz.
 2. Envisager de renommer la branche de travail en `main` (branche par défaut).
 3. Fichier `resources/i18n/ClassBoard_en.ts` pour l'anglais (si besoin d'interface bilingue).
-4. Modules disciplinaires web complémentaires (voir `ROADMAP.md` §0.3).
+4. Modules disciplinaires web complémentaires (voir `ROADMAP.md`).
 
 ## 7. Commandes utiles
 

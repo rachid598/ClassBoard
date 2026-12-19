@@ -3,6 +3,42 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [0.3.0] — Version de test du 19 décembre 2026
+
+### Interface
+- L’accueil propose 15 matières sur un seul écran. Le tableau, Documents et Web
+  partagent les mêmes accès au menu, aux modes, au thème et aux paramètres.
+- La barre latérale du tableau regroupe sept outils. Son ordre, sa position, la
+  taille des boutons et les favoris se règlent dans **Paramètres › Barre d’outils**.
+- Un seul panneau rassemble les onze rubriques de réglages, dont les options
+  de stylet, d’enregistrement, de projection, de réseau et d’accessibilité.
+- La galerie permet de rechercher un cours, de le marquer d’une étoile et
+  de parcourir les dossiers. **Organiser les cours** donne accès à l’arborescence,
+  au tri et à la gestion détaillée des pages.
+- Le menu ouvre directement la bibliothèque ou le volet des pages. La capture
+  Web propose la page active, une nouvelle page ou la bibliothèque.
+- Le projecteur permet de régler la zone éclairée et de quitter avec Échap.
+  **Fixer** permet de laisser le stylet au repos sans masquer la zone.
+- Le mode Bureau propose un retour à la souris avec **Échap**. Les cinq outils
+  pédagogiques ClassBoard reprennent les couleurs et les boutons de l’application.
+
+### Cours
+- Le menu permet d’exporter le cours actif en PDF ou UBZ et de l’imprimer.
+- Après une interruption, ClassBoard peut rouvrir une copie du dernier cours
+  enregistré automatiquement à la page sauvegardée.
+- Les fonds pointillé, ligné, Seyès et portées sont identifiés dans le SVG de
+  la page. Les lecteurs qui ignorent cette indication affichent un fond simplifié.
+
+### Correctifs
+- L’annulation d’un tracé sur le bureau et la fermeture du projecteur ne doivent
+  plus provoquer de double suppression à la sortie.
+- Sous X11, après le retour à la souris, on peut cliquer au centre d’un bouton
+  entouré au stylo.
+- La duplication renouvelle les identifiants des pages de la copie. Le fichier
+  source garde ses identifiants.
+- Les actions du dialogue de conflit à l’import et les numéros de page restent
+  lisibles lors des changements de thème.
+
 ## [0.2.2] — 2026-11-27
 
 ### Corrigé / Nettoyé

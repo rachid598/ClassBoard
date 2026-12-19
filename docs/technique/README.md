@@ -26,7 +26,8 @@ request, lancement manuel, tags `v*`.
 5. `scripts/windows/deploy.ps1` : dossier autonome `dist/ClassBoard` (windeployqt, DLL
    ThirdParty, runtime VC++ local, traductions Qt, polices, bibliothèque).
 6. `scripts/windows/smoke-test.ps1` : lance `ClassBoard.exe` (profil isolé, assistant
-   désactivé) et vérifie qu'il tourne 25 s sans s'arrêter (DLL manquante, plantage…).
+   désactivé) et vérifie qu’il tourne 25 s sans s’arrêter avec le profil par défaut,
+   puis en thème sombre sans libellés.
 7. `scripts/windows/package.ps1` : zip portable (+ `portable.txt`), Inno Setup
    (`packaging/windows/ClassBoard.iss`), WiX 5 (`packaging/windows/ClassBoard.wxs`), `SHA256SUMS.txt`.
 8. Artefact `ClassBoard-<version>-windows-x64` (conservé 30 jours).
@@ -67,7 +68,7 @@ pwsh scripts\windows\package.ps1 -Version 0.1.0
 
 ```bash
 sudo apt install cmake ninja-build qt6-base-dev qt6-webengine-dev qt6-multimedia-dev \
-  qt6-svg-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libqt6svgwidgets6 \
+  qt6-svg-dev qt6-tools-dev qt6-l10n-tools qt6-translations-l10n qt6-5compat-dev libqt6svgwidgets6 \
   libpoppler-dev libpoppler-cpp-dev libpoppler-private-dev libquazip1-qt6-dev libssl-dev \
   libavcodec-dev libavformat-dev libswresample-dev libswscale-dev libx11-dev libpaper-dev
 cmake -S . -B build -G Ninja -DQT_VERSION=6 -DCLASSBOARD_BUILD_TESTS=ON -DCMAKE_INSTALL_PREFIX=/opt
@@ -95,8 +96,13 @@ Captures d'écran sans écran : `Xvfb :99 &` puis `DISPLAY=:99 classboard` et `i
 | `ClassBoardDisciplines` | Catalogue statique des 15 disciplines ; fusion « à tour de rôle » des favoris | QtCore |
 | `ClassBoardTheme` | Couleurs clair/sombre, palette Qt, chargement de `ClassBoard(-dark).css`, icônes recolorées | QtWidgets, QtSvg |
 | `ClassBoardIcons` | Rendu des icônes SVG (états normal/actif/désactivé) et application aux actions | QtSvg, UBMainWindow |
-| `ClassBoardSetupDialog` | Assistant (3 étapes) et écran « Mon profil » | QtWidgets |
-| `ClassBoardFavoritesPalette` | Barre de favoris ; un clic appelle `UBBoardController::downloadURL` | moteur OpenBoard |
+| `ClassBoardSetupDialog` | Choix initial des matières | QtWidgets |
+| `ClassBoardWorkspace` | Navigation, menu et commandes communes | UBMainWindow |
+| `ClassBoardBoardChrome` | Commandes tactiles, couleurs, miniatures, titre et zoom | UBBoardController |
+| `ClassBoardToolsDrawer` et `ClassBoardBackgroundPopover` | Recherche, favoris, formes et modèles de pages | moteur OpenBoard |
+| `ClassBoardCourses` | Galerie, classement et détail du cours | UBDocumentController |
+| `ClassBoardSettings` | Réglages du profil et du moteur | UBPreferencesController |
+| `ClassBoardSession` | Copie de reprise, raccourcis et impression | UBBoardController, QtPrintSupport |
 
 ### Identifiants de favoris
 
@@ -106,7 +112,9 @@ Captures d'écran sans écran : `Xvfb :99 &` puis `DISPLAY=:99 classboard` et `i
 
 ### Icônes
 
-Les tracés sont définis dans `tools/icons/generate_icons.py` (source unique) :
+Les icônes de navigation et les polices Manrope se trouvent dans
+`resources/classboard/ui/`, avec leurs licences. Le générateur des icônes
+de disciplines et d’outils s’utilise ainsi
 
 ```bash
 python3 tools/icons/generate_icons.py   # régénère resources/classboard/{disciplines,tools,icons}/*.svg
