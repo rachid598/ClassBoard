@@ -43,20 +43,21 @@
 #include "gui/UBMainWindow.h"
 
 #include "classboard/ClassBoardIcons.h"
+#include "classboard/ClassBoardProfile.h"
+#include "classboard/ClassBoardTheme.h"
 
 #include "core/memcheck.h"
 
 UBDesktopPalette::UBDesktopPalette(QWidget *parent, UBRightPalette* _rightPalette)
-    : UBActionPalette(Qt::TopLeftCorner, parent)
+    : UBActionPalette(Qt::TopRightCorner, parent, Qt::Vertical)
     , mShowHideAction(NULL)
     , mDisplaySelectAction(NULL)
     , rightPalette(_rightPalette)
 {
     QList<QAction*> actions;
 
-    mActionUniboard = new QAction(ClassBoardIcons::duotoneIcon("board", QColor("#FFFFFF"), QColor("#4F46E5")), tr("Tableau"), this);
+    mActionUniboard = new QAction(ClassBoardIcons::ui("board", QColor("#6651EF")), tr("Tableau"), this);
     connect(mActionUniboard, SIGNAL(triggered()), this, SIGNAL(uniboardClick()));
-    actions << mActionUniboard;
 
     // ClassBoard : bascule évidente Souris (naviguer sur Windows) / Écrire / Surligner / Gommer / Annuler
     actions << UBApplication::mainWindow->actionSelector;
@@ -64,7 +65,7 @@ UBDesktopPalette::UBDesktopPalette(QWidget *parent, UBRightPalette* _rightPalett
     actions << UBApplication::mainWindow->actionMarker;
     actions << UBApplication::mainWindow->actionEraser;
 
-    mActionUndo = new QAction(ClassBoardIcons::duotoneIcon("undo", QColor("#475569"), QColor("#F1F5F9")), tr("Annuler"), this);
+    mActionUndo = new QAction(ClassBoardIcons::ui("undo"), tr("Annuler"), this);
     mActionUndo->setToolTip(tr("Annuler le dernier trait sur le bureau (Ctrl+Z)"));
     connect(mActionUndo, SIGNAL(triggered()), this, SIGNAL(undoClick()));
     actions << mActionUndo;
@@ -72,11 +73,11 @@ UBDesktopPalette::UBDesktopPalette(QWidget *parent, UBRightPalette* _rightPalett
     if (UBPlatformUtils::hasVirtualKeyboard())
         actions << UBApplication::mainWindow->actionVirtualKeyboard;
 
-    mActionCustomSelect = new QAction(ClassBoardIcons::duotoneIcon("capture", QColor("#EA580C"), QColor("#FFEDD5")), tr("Capture"), this);
+    mActionCustomSelect = new QAction(ClassBoardIcons::ui("capture"), tr("Capture"), this);
     connect(mActionCustomSelect, SIGNAL(triggered()), this, SIGNAL(customClick()));
     actions << mActionCustomSelect;
 
-    mDisplaySelectAction = new QAction(ClassBoardIcons::icon("clear-page", ClassBoardIcons::Style::Toolbar, false, QColor("#E11D48")), tr("Effacer"), this);
+    mDisplaySelectAction = new QAction(ClassBoardIcons::ui("trash", QColor("#E11D48")), tr("Effacer"), this);
     connect(mDisplaySelectAction, SIGNAL(triggered()), UBApplication::mainWindow->actionEraseDesktopAnnotations, SLOT(trigger()));
     actions << mDisplaySelectAction;
 
@@ -87,10 +88,10 @@ UBDesktopPalette::UBDesktopPalette(QWidget *parent, UBRightPalette* _rightPalett
     mShowHideAction->setCheckable(true);
 
     connect(mShowHideAction, SIGNAL(triggered(bool)), this, SLOT(showHideClick(bool)));
-    actions << mShowHideAction;
+    actions << mShowHideAction << mActionUniboard;
 
     setActions(actions);
-    setButtonIconSize(QSize(40, 40));
+    setButtonIconSize(QSize(27, 27));
     setToolButtonStyle(Qt::ToolButtonTextUnderIcon); // ClassBoard : libellés clairs en mode bureau
 
     adjustSizeAndPosition();
@@ -176,7 +177,7 @@ void UBDesktopPalette::minimizeMe(eMinimizedLocation location)
 
     actions << mMaximizeAction;
     setActions(actions);
-
+    applyAppearance();
     adjustSizeAndPosition();
 
 #ifdef UB_REQUIRES_MASK_UPDATE
@@ -190,7 +191,6 @@ void UBDesktopPalette::maximizeMe()
     QList<QAction*> actions;
     clearLayout();
 
-    actions << mActionUniboard;
     actions << UBApplication::mainWindow->actionSelector;
     actions << UBApplication::mainWindow->actionPen;
     actions << UBApplication::mainWindow->actionMarker;
@@ -202,10 +202,10 @@ void UBDesktopPalette::maximizeMe()
 
     actions << mActionCustomSelect;
     actions << mDisplaySelectAction;
-    actions << mShowHideAction;
+    actions << mShowHideAction << mActionUniboard;
 
     setActions(actions);
-
+    applyAppearance();
     adjustSizeAndPosition();
 
     // Notify that the maximization has been done
@@ -215,19 +215,48 @@ void UBDesktopPalette::maximizeMe()
 #endif
 }
 
+// ClassBoard : garder les actions et les sous-palettes du moteur.
+void UBDesktopPalette::applyAppearance()
+{
+    auto* w = UBApplication::mainWindow;
+    const auto c = ClassBoardTheme::colors();
+    w->actionSelector->setIconText(tr("Souris"));
+    w->actionPen->setIconText(tr("Stylo"));
+    w->actionEraser->setIconText(tr("Gomme"));
+    w->actionSelector->setIcon(ClassBoardIcons::ui("selector", c.text, Qt::white));
+    w->actionPen->setIcon(ClassBoardIcons::ui("pen", c.accent, Qt::white));
+    w->actionMarker->setIcon(ClassBoardIcons::ui("marker", QColor("#DD7610"), Qt::white));
+    w->actionEraser->setIcon(ClassBoardIcons::ui("eraser", c.danger, Qt::white));
+    mActionUndo->setIcon(ClassBoardIcons::ui("undo"));
+    mActionCustomSelect->setIcon(ClassBoardIcons::ui("capture"));
+    const int height = qBound(34, (parentWidget()->height() - 115) / qMax(1, int(mButtons.size())), 70);
+    const int icon = qMin(height - 8, 27);
+    setButtonIconSize(QSize(icon, icon));
+    setToolButtonStyle(ClassBoardProfile::showToolLabels() && height >= 50 ?
+                       Qt::ToolButtonTextUnderIcon : Qt::ToolButtonIconOnly);
+    for (auto* b : mButtons)
+    {
+        b->setFixedSize(80, height);
+        b->setStyleSheet(QString("QToolButton { font-size: 12px; color: %1; background: transparent;"
+                                 "border: none; border-radius: 14px; padding: 1px; }"
+                                 "QToolButton:hover { background: %2; }"
+                                 "QToolButton:checked { background: #5644DF; color: white; }")
+                         .arg(c.text.name(), c.accentSoft.name()));
+    }
+}
+
 void UBDesktopPalette::showEvent(QShowEvent *event)
 {
     Q_UNUSED(event);
-    // ClassBoard : icônes avec flèche de sous-menu en mode bureau
-    ClassBoardIcons::applyDrawingToolIcons(UBApplication::mainWindow, true);
-
+    applyAppearance();
+    adjustSizeAndPosition();
     adjustPosition();
 }
 
 void UBDesktopPalette::hideEvent(QHideEvent *event)
 {
     Q_UNUSED(event);
-    ClassBoardIcons::applyDrawingToolIcons(UBApplication::mainWindow, false);
+    ClassBoardIcons::applyToMainWindow(UBApplication::mainWindow);
 }
 
 QPoint UBDesktopPalette::buttonPos(QAction *action)

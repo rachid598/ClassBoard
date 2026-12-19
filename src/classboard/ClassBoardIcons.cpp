@@ -248,8 +248,8 @@ void ClassBoardIcons::applyToMainWindow(UBMainWindow* w)
     w->actionSnap->setIcon(icon("snap"));
 
     // Libellés simples et directs affichés sous les icônes
-    w->actionPen->setIconText(QObject::tr("Écrire"));
-    w->actionEraser->setIconText(QObject::tr("Gommer"));
+    w->actionPen->setIconText(QObject::tr("Stylo"));
+    w->actionEraser->setIconText(QObject::tr("Gomme"));
     w->actionMarker->setIconText(QObject::tr("Surligner"));
     w->actionSelector->setIconText(QObject::tr("Choisir"));
     w->actionPlay->setIconText(QObject::tr("Interagir"));
@@ -279,29 +279,36 @@ void ClassBoardIcons::applyToMainWindow(UBMainWindow* w)
     w->actionMenu->setIcon(icon("menu", Style::Toolbar));
 
     // Mode Web
-    w->actionWebBack->setIcon(icon("previous", Style::Toolbar));
-    w->actionWebForward->setIcon(icon("next", Style::Toolbar));
-    w->actionWebReload->setIcon(icon("reload", Style::Toolbar));
-    w->actionStopLoading->setIcon(icon("stop", Style::Toolbar));
-    w->actionHome->setIcon(icon("home", Style::Toolbar));
-    w->actionWebBigger->setIcon(icon("zoom-in", Style::Toolbar));
-    w->actionWebSmaller->setIcon(icon("zoom-out", Style::Toolbar));
-    w->actionWebTools->setIcon(icon("tools", Style::Toolbar));
-    w->actionBookmarks->setIcon(icon("bookmark", Style::Toolbar));
-    w->actionAddBookmark->setIcon(icon("bookmark", Style::Toolbar));
+    w->actionWebBack->setIcon(ui("previous"));
+    w->actionWebForward->setIcon(ui("next"));
+    w->actionWebReload->setIcon(ui("refresh"));
+    w->actionStopLoading->setIcon(ui("close"));
+    w->actionHome->setIcon(ui("home"));
+    w->actionWebBigger->setIcon(ui("plus"));
+    w->actionWebSmaller->setIcon(ui("minus"));
+    w->actionWebTools->setIcon(ui("tools"));
+    w->actionBookmarks->setIcon(ui("star"));
+    w->actionAddBookmark->setIcon(ui("star"));
 
     // Mode Documents
-    w->actionNewFolder->setIcon(icon("new-folder", Style::Toolbar));
-    w->actionNewDocument->setIcon(icon("new-page", Style::Toolbar));
-    w->actionImport->setIcon(icon("import", Style::Toolbar));
-    w->actionExport->setIcon(icon("export", Style::Toolbar));
-    w->actionOpen->setIcon(icon("open", Style::Toolbar));
-    w->actionDuplicate->setIcon(icon("duplicate", Style::Toolbar));
-    w->actionDelete->setIcon(icon("clear-page", Style::Toolbar));
-    w->actionRename->setIcon(icon("rename", Style::Toolbar));
-    w->actionAddToWorkingDocument->setIcon(icon("add", Style::Toolbar));
-    w->actionDocumentAdd->setIcon(icon("add", Style::Toolbar));
-    w->actionDocumentTools->setIcon(icon("tools", Style::Toolbar));
+    w->actionNewFolder->setIcon(ui("newfolder"));
+    w->actionNewDocument->setIcon(ui("new"));
+    w->actionImport->setIcon(ui("import"));
+    w->actionExport->setIcon(ui("export"));
+    w->actionOpen->setIcon(ui("board"));
+    w->actionDuplicate->setIcon(ui("duplicate"));
+    w->actionDelete->setIcon(ui("trash"));
+    w->actionRename->setIcon(ui("rename"));
+    w->actionAddToWorkingDocument->setIcon(ui("plus"));
+    w->actionDocumentAdd->setIcon(ui("new"));
+    w->actionDocumentTools->setIcon(ui("tools"));
+    w->actionWebCustomCapture->setIcon(ui("capture"));
+    w->actionWebWindowCapture->setIcon(ui("image"));
+    w->actionCaptureWebContent->setIcon(ui("web"));
+    w->actionWebShowHideOnDisplay->setIcon(ui("desktop"));
+    w->actionNewPage->setIcon(ui("new"));
+    w->actionDuplicatePage->setIcon(ui("duplicate"));
+    w->actionImportPage->setIcon(ui("import"));
     w->actionPreferences->setIcon(ui("settings"));
     w->actionPreferences->setText(QObject::tr("Paramètres"));
     w->actionAddDocumentToFavorites->setIcon(ui("star", ClassBoardTheme::colors().text, QColor("#CD850D")));

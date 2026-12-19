@@ -25,24 +25,19 @@
 #include "ClassBoardProfile.h"
 #include "ClassBoardTheme.h"
 
-#include <QButtonGroup>
-#include <QCheckBox>
-#include <QDir>
-#include <QFileDialog>
 #include <QGraphicsDropShadowEffect>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMessageBox>
+#include <QScreen>
+#include <QScrollArea>
 #include <QPushButton>
-#include <QRadioButton>
-#include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 namespace
 {
-    enum Page { DisciplinesPage = 0, AppearancePage = 1 };
+
 
     struct PalettePair { QColor fg; QColor bg; };
 
@@ -76,30 +71,6 @@ namespace
         return d.displayName();
     }
 
-    // Ordre d'affichage : langues & lettres mises en avant sans exclure aucune discipline
-    QList<ClassBoardDiscipline> orderedDisciplines()
-    {
-        static const QStringList preferred = {
-            "anglais", "francais", "histoire-geo", "langues", "svt",
-            "physique-chimie", "math", "technologie", "arts-plastiques", "musique",
-            "eps", "general", "segpa", "ulis", "autre"
-        };
-
-        QList<ClassBoardDiscipline> result;
-        for (const QString& id : preferred)
-        {
-            const ClassBoardDiscipline d = ClassBoardDisciplines::byId(id);
-            if (d.isValid())
-                result << d;
-        }
-        for (const ClassBoardDiscipline& d : ClassBoardDisciplines::all())
-        {
-            if (!preferred.contains(d.id))
-                result << d;
-        }
-        return result;
-    }
-
     QIcon disciplineBadgeIcon(const ClassBoardDiscipline& d)
     {
         const PalettePair pal = disciplinePalette(d.id);
@@ -119,16 +90,16 @@ namespace
     }
 }
 
-ClassBoardSetupDialog::ClassBoardSetupDialog(Mode mode, QWidget* parent)
+ClassBoardSetupDialog::ClassBoardSetupDialog(QWidget* parent)
     : QDialog(parent)
-    , mMode(mode)
 {
     setObjectName("ClassBoardSetupDialog");
-    setWindowTitle(mode == Mode::FirstRun ? tr("Bienvenue sur ClassBoard") : tr("Mes matières et préférences"));
+    setWindowTitle(tr("Bienvenue sur ClassBoard"));
     setWindowIcon(QIcon(":/images/ClassBoard.png"));
     setStyleSheet(ClassBoardTheme::dialogStyleSheet());
     setModal(true);
-    resize(1020, 720);
+    const auto area = screen()->availableGeometry().size();
+    resize(qMin(1160, area.width() - 24), qMin(790, area.height() - 56));
 
     QVBoxLayout* outer = new QVBoxLayout(this);
     outer->setContentsMargins(28, 24, 28, 24);
@@ -150,10 +121,12 @@ ClassBoardSetupDialog::ClassBoardSetupDialog(Mode mode, QWidget* parent)
 
     layout->addWidget(buildHeader());
 
-    mPages = new QStackedWidget(card);
-    mPages->addWidget(buildDisciplinesPage());
-    mPages->addWidget(buildAppearancePage());
-    layout->addWidget(mPages, 1);
+    auto* scroll = new QScrollArea(card);
+    scroll->setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: 0; }");
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(buildDisciplinesPage());
+    layout->addWidget(scroll, 1);
 
     layout->addWidget(buildFooter());
 
@@ -169,7 +142,7 @@ bool ClassBoardSetupDialog::runFirstLaunchIfNeeded()
     if (qEnvironmentVariableIntValue("CLASSBOARD_SKIP_FIRST_RUN") == 1)
         return false;
 
-    ClassBoardSetupDialog dialog(Mode::FirstRun);
+    ClassBoardSetupDialog dialog;
     dialog.exec();
 
     ClassBoardProfile::setFirstRunCompleted(true);
@@ -183,41 +156,18 @@ QWidget* ClassBoardSetupDialog::buildHeader()
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(12);
 
-    if (mMode == Mode::FirstRun)
-        row->addStretch(1);
-
     QLabel* logo = new QLabel(header);
     logo->setPixmap(QIcon(":/images/ClassBoard.png").pixmap(42, 42));
     row->addWidget(logo);
 
-    QLabel* name = new QLabel(mMode == Mode::FirstRun ? tr("Bienvenue sur ClassBoard")
-                                                      : tr("Mes matières et préférences"), header);
-    name->setStyleSheet("font-size: 18px; font-weight: 800;");
+    auto* name = new QLabel(tr("ClassBoard"), header);
+    name->setStyleSheet("font-size: 19px; font-weight: 800;");
     row->addWidget(name);
-    row->addStretch(1);
-
-    if (mMode == Mode::Settings)
-    {
-        mNavGroup = new QButtonGroup(this);
-        mNavGroup->setExclusive(true);
-        const QStringList titles = {tr("Mes matières"), tr("Apparence & barre")};
-
-        for (int i = 0; i < titles.size(); ++i)
-        {
-            QPushButton* button = new QPushButton(titles.at(i), header);
-            button->setCheckable(true);
-            button->setObjectName("cbNav");
-            button->setCursor(Qt::PointingHandCursor);
-            mNavGroup->addButton(button, i);
-            row->addWidget(button);
-        }
-
-        mNavGroup->button(0)->setChecked(true);
-        connect(mNavGroup, &QButtonGroup::idClicked, this, [this](int id) {
-            mPages->setCurrentIndex(id);
-        });
-    }
-
+    row->addStretch();
+    auto* skipBtn = new QPushButton(tr("Passer cette étape"), header);
+    skipBtn->setObjectName("cbGhost");
+    connect(skipBtn, &QPushButton::clicked, this, &ClassBoardSetupDialog::skip);
+    row->addWidget(skipBtn);
     return header;
 }
 
@@ -228,18 +178,13 @@ QWidget* ClassBoardSetupDialog::buildDisciplinesPage()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    QLabel* title = new QLabel(tr("Quelle matière enseignez-vous ?"), page);
+    QLabel* title = new QLabel(tr("Quelles matières enseignez-vous ?"), page);
     title->setObjectName("cbTitle");
-    if (mMode == Mode::FirstRun)
-        title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
-    QLabel* subtitle = new QLabel(tr("ClassBoard prépare vos outils essentiels dès le démarrage. "
-                                     "Tout reste accessible en un clic."), page);
+    auto* subtitle = new QLabel(tr("Vos outils préférés seront à portée de main. Vous pourrez modifier ce choix dans les paramètres."), page);
     subtitle->setObjectName("cbSubtitle");
     subtitle->setWordWrap(true);
-    if (mMode == Mode::FirstRun)
-        subtitle->setAlignment(Qt::AlignCenter);
     layout->addWidget(subtitle);
     layout->addSpacing(10);
 
@@ -247,7 +192,9 @@ QWidget* ClassBoardSetupDialog::buildDisciplinesPage()
     grid->setHorizontalSpacing(12);
     grid->setVerticalSpacing(12);
 
-    const QList<ClassBoardDiscipline> list = orderedDisciplines();
+    auto list = ClassBoardDisciplines::all();
+    list.move(0, 11); // Polyvalent, après les matières.
+
     for (int i = 0; i < list.size(); ++i)
     {
         const ClassBoardDiscipline& d = list.at(i);
@@ -260,7 +207,7 @@ QWidget* ClassBoardSetupDialog::buildDisciplinesPage()
         button->setText(shortDisciplineName(d));
         button->setToolTip(d.displayName());
         button->setAccessibleName(d.displayName());
-        button->setMinimumSize(156, 108);
+        button->setMinimumSize(141, 98);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         button->setCursor(Qt::PointingHandCursor);
         connect(button, &QToolButton::toggled, this, &ClassBoardSetupDialog::updateState);
@@ -271,194 +218,23 @@ QWidget* ClassBoardSetupDialog::buildDisciplinesPage()
 
     layout->addLayout(grid, 1);
 
-    mSelectionSummary = new QLabel(page);
-    mSelectionSummary->setObjectName("cbHint");
-    if (mMode == Mode::FirstRun)
-        mSelectionSummary->setAlignment(Qt::AlignCenter);
-    layout->addWidget(mSelectionSummary);
-
-    return page;
-}
-
-QWidget* ClassBoardSetupDialog::buildAppearancePage()
-{
-    QWidget* page = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(10);
-
-    QLabel* title = new QLabel(tr("Apparence et confort au tableau"), page);
-    title->setObjectName("cbTitle");
-    layout->addWidget(title);
-
-    QLabel* subtitle = new QLabel(tr("Tous ces réglages s'appliquent immédiatement sans redémarrer."), page);
-    subtitle->setObjectName("cbSubtitle");
-    subtitle->setWordWrap(true);
-    layout->addWidget(subtitle);
-    layout->addSpacing(12);
-
-    QHBoxLayout* columns = new QHBoxLayout();
-    columns->setSpacing(48);
-
-    QVBoxLayout* leftCol = new QVBoxLayout();
-    leftCol->setSpacing(6);
-
-    QLabel* sideTitle = new QLabel(tr("Position de la barre d'outils"), page);
-    sideTitle->setObjectName("cbSection");
-    leftCol->addWidget(sideTitle);
-
-    mSideRight = new QRadioButton(tr("À droite (laisse le bas libre)"), page);
-    mSideLeft  = new QRadioButton(tr("À gauche (confort gaucher)"), page);
-    QButtonGroup* sideGroup = new QButtonGroup(page);
-    sideGroup->addButton(mSideRight);
-    sideGroup->addButton(mSideLeft);
-    leftCol->addWidget(mSideRight);
-    leftCol->addWidget(mSideLeft);
-    leftCol->addSpacing(16);
-
-    QLabel* themeTitle = new QLabel(tr("Couleur de l'interface"), page);
-    themeTitle->setObjectName("cbSection");
-    leftCol->addWidget(themeTitle);
-
-    mThemeLight  = new QRadioButton(tr("Clair — tableau blanc (par défaut)"), page);
-    mThemeDark   = new QRadioButton(tr("Sombre — mode ardoise anti-éblouissement"), page);
-    mThemeSystem = new QRadioButton(tr("Identique à Windows"), page);
-    QButtonGroup* themeGroup = new QButtonGroup(page);
-    themeGroup->addButton(mThemeLight);
-    themeGroup->addButton(mThemeDark);
-    themeGroup->addButton(mThemeSystem);
-    leftCol->addWidget(mThemeLight);
-    leftCol->addWidget(mThemeDark);
-    leftCol->addWidget(mThemeSystem);
-    leftCol->addStretch(1);
-    columns->addLayout(leftCol);
-
-    QVBoxLayout* rightCol = new QVBoxLayout();
-    rightCol->setSpacing(6);
-
-    QLabel* sizeTitle = new QLabel(tr("Taille des boutons"), page);
-    sizeTitle->setObjectName("cbSection");
-    rightCol->addWidget(sizeTitle);
-
-    mSize100 = new QRadioButton(tr("Standard"), page);
-    mSize125 = new QRadioButton(tr("Grande (recommandée sur TBI)"), page);
-    mSize150 = new QRadioButton(tr("Très grande"), page);
-    QButtonGroup* sizeGroup = new QButtonGroup(page);
-    sizeGroup->addButton(mSize100);
-    sizeGroup->addButton(mSize125);
-    sizeGroup->addButton(mSize150);
-    rightCol->addWidget(mSize100);
-    rightCol->addWidget(mSize125);
-    rightCol->addWidget(mSize150);
-    rightCol->addSpacing(16);
-
-    QLabel* optTitle = new QLabel(tr("Lisibilité"), page);
-    optTitle->setObjectName("cbSection");
-    rightCol->addWidget(optTitle);
-
-    mShowLabels = new QCheckBox(tr("Afficher le nom des outils sous les icônes"), page);
-    rightCol->addWidget(mShowLabels);
-    rightCol->addStretch(1);
-    columns->addLayout(rightCol);
-
-    layout->addLayout(columns, 1);
-
-    // Dossier de sauvegarde des cours (ex. lecteur réseau Kwartz)
-    QLabel* storageTitle = new QLabel(tr("Dossier de sauvegarde des cours (lecteur réseau Kwartz, clé USB…)"), page);
-    storageTitle->setObjectName("cbSection");
-    layout->addWidget(storageTitle);
-
-    QHBoxLayout* storageRow = new QHBoxLayout();
-    storageRow->setSpacing(10);
-    mDocsDirLabel = new QLabel(page);
-    mDocsDirLabel->setObjectName("cbHint");
-    mDocsDirLabel->setWordWrap(true);
-    storageRow->addWidget(mDocsDirLabel, 1);
-
-    QPushButton* chooseDirBtn = new QPushButton(tr("Choisir un dossier…"), page);
-    chooseDirBtn->setCursor(Qt::PointingHandCursor);
-    connect(chooseDirBtn, &QPushButton::clicked, this, [this]() {
-        const QString initial = mPendingDocsDir.isEmpty() ? QDir::homePath() : mPendingDocsDir;
-        const QString picked = QFileDialog::getExistingDirectory(this, tr("Choisir le dossier des cours ClassBoard"), initial);
-        if (!picked.isEmpty())
-        {
-            mPendingDocsDir = picked;
-            mDocsDirLabel->setText(tr("%1 (actif au prochain démarrage)").arg(QDir::toNativeSeparators(picked)));
-        }
-    });
-    storageRow->addWidget(chooseDirBtn);
-
-    QPushButton* defaultDirBtn = new QPushButton(tr("Par défaut"), page);
-    defaultDirBtn->setCursor(Qt::PointingHandCursor);
-    connect(defaultDirBtn, &QPushButton::clicked, this, [this]() {
-        mPendingDocsDir.clear();
-        mDocsDirLabel->setText(tr("Dossier local par défaut (actif au prochain démarrage)"));
-    });
-    storageRow->addWidget(defaultDirBtn);
-    layout->addLayout(storageRow);
-
-    QLabel* where = new QLabel(tr("Profil enregistré : %1")
-                                   .arg(QDir::toNativeSeparators(ClassBoardProfile::profileFile())), page);
-    where->setObjectName("cbHint");
-    where->setWordWrap(true);
-    layout->addWidget(where);
-
     return page;
 }
 
 QWidget* ClassBoardSetupDialog::buildFooter()
 {
-    QWidget* footer = new QWidget(this);
-    QHBoxLayout* row = new QHBoxLayout(footer);
-    row->setContentsMargins(0, 4, 0, 0);
-    row->setSpacing(12);
-
-    if (mMode == Mode::FirstRun)
-    {
-        QPushButton* skipBtn = new QPushButton(tr("Passer"), footer);
-        skipBtn->setObjectName("cbGhost");
-        skipBtn->setCursor(Qt::PointingHandCursor);
-        connect(skipBtn, &QPushButton::clicked, this, &ClassBoardSetupDialog::skip);
-        row->addWidget(skipBtn);
-
-        row->addStretch(1);
-
-        QLabel* note = new QLabel(tr("Modifiable à tout moment dans le menu ClassBoard"), footer);
-        note->setObjectName("cbHint");
-        row->addWidget(note);
-
-        row->addStretch(1);
-
-        mPrimaryButton = new QPushButton(tr("Commencer →"), footer);
-        mPrimaryButton->setObjectName("cbPrimary");
-        mPrimaryButton->setDefault(true);
-        mPrimaryButton->setCursor(Qt::PointingHandCursor);
-        connect(mPrimaryButton, &QPushButton::clicked, this, &ClassBoardSetupDialog::saveAndClose);
-        row->addWidget(mPrimaryButton);
-    }
-    else
-    {
-        QPushButton* resetBtn = new QPushButton(tr("Réinitialiser"), footer);
-        resetBtn->setObjectName("cbDanger");
-        resetBtn->setCursor(Qt::PointingHandCursor);
-        connect(resetBtn, &QPushButton::clicked, this, &ClassBoardSetupDialog::resetProfile);
-        row->addWidget(resetBtn);
-
-        row->addStretch(1);
-
-        QPushButton* cancelBtn = new QPushButton(tr("Annuler"), footer);
-        cancelBtn->setCursor(Qt::PointingHandCursor);
-        connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
-        row->addWidget(cancelBtn);
-
-        mPrimaryButton = new QPushButton(tr("Enregistrer"), footer);
-        mPrimaryButton->setObjectName("cbPrimary");
-        mPrimaryButton->setDefault(true);
-        mPrimaryButton->setCursor(Qt::PointingHandCursor);
-        connect(mPrimaryButton, &QPushButton::clicked, this, &ClassBoardSetupDialog::saveAndClose);
-        row->addWidget(mPrimaryButton);
-    }
-
+    auto* footer = new QWidget(this);
+    auto* row = new QHBoxLayout(footer);
+    row->setContentsMargins(0, 0, 0, 0);
+    mSelectionSummary = new QLabel(footer);
+    mSelectionSummary->setObjectName("cbHint");
+    mSelectionSummary->setWordWrap(true);
+    row->addWidget(mSelectionSummary, 1);
+    auto* open = new QPushButton(tr("Ouvrir le tableau  →"), footer);
+    open->setObjectName("cbPrimary");
+    open->setDefault(true);
+    connect(open, &QPushButton::clicked, this, &ClassBoardSetupDialog::saveAndClose);
+    row->addWidget(open);
     return footer;
 }
 
@@ -480,48 +256,14 @@ void ClassBoardSetupDialog::loadFromProfile()
     for (auto it = mDisciplineButtons.cbegin(); it != mDisciplineButtons.cend(); ++it)
         it.value()->setChecked(disciplines.contains(it.key()));
 
-    const bool onLeft = ClassBoardProfile::toolbarSide() == ClassBoardProfile::ToolbarSide::Left;
-    mSideLeft->setChecked(onLeft);
-    mSideRight->setChecked(!onLeft);
-
-    switch (ClassBoardProfile::theme())
-    {
-    case ClassBoardProfile::Theme::Dark:
-        mThemeDark->setChecked(true);
-        break;
-    case ClassBoardProfile::Theme::System:
-        mThemeSystem->setChecked(true);
-        break;
-    default:
-        mThemeLight->setChecked(true);
-        break;
-    }
-
-    const int scale = ClassBoardProfile::toolbarScale();
-    mSize100->setChecked(scale < 115);
-    mSize125->setChecked(scale >= 115 && scale < 140);
-    mSize150->setChecked(scale >= 140);
-
-    mShowLabels->setChecked(ClassBoardProfile::showToolLabels());
-
-    mPendingDocsDir = ClassBoardProfile::documentsDirectory();
-    if (mDocsDirLabel)
-    {
-        mDocsDirLabel->setText(mPendingDocsDir.isEmpty()
-                               ? tr("Dossier local par défaut")
-                               : QDir::toNativeSeparators(mPendingDocsDir));
-    }
 }
 
 void ClassBoardSetupDialog::updateState()
 {
     const int count = selectedDisciplines().size();
-    if (count == 0)
-        mSelectionSummary->setText(tr("Choisissez une ou plusieurs matières (ou cliquez sur Commencer pour un profil polyvalent)."));
-    else if (count == 1)
-        mSelectionSummary->setText(tr("1 matière choisie · Vos outils seront prêts dès l'ouverture."));
-    else
-        mSelectionSummary->setText(tr("%1 matières choisies · Vos outils seront prêts dès l'ouverture.").arg(count));
+    mSelectionSummary->setText(count == 0 ? tr("Sans sélection, vous aurez un profil polyvalent.") :
+                               count == 1 ? tr("✓  1 matière sélectionnée") :
+                                            tr("✓  %1 matières sélectionnées").arg(count));
 }
 
 void ClassBoardSetupDialog::skip()
@@ -530,57 +272,9 @@ void ClassBoardSetupDialog::skip()
     reject();
 }
 
-void ClassBoardSetupDialog::save()
-{
-    ClassBoardProfile::setDisciplines(selectedDisciplines());
-
-    if (mMode == Mode::Settings)
-    {
-        ClassBoardProfile::setToolbarSide(mSideLeft->isChecked()
-                                          ? ClassBoardProfile::ToolbarSide::Left
-                                          : ClassBoardProfile::ToolbarSide::Right);
-
-        ClassBoardProfile::Theme theme = ClassBoardProfile::Theme::Light;
-        if (mThemeDark->isChecked())
-            theme = ClassBoardProfile::Theme::Dark;
-        else if (mThemeSystem->isChecked())
-            theme = ClassBoardProfile::Theme::System;
-        ClassBoardProfile::setTheme(theme);
-
-        int scale = 125;
-        if (mSize100->isChecked())
-            scale = 100;
-        else if (mSize150->isChecked())
-            scale = 150;
-        ClassBoardProfile::setToolbarScale(scale);
-        ClassBoardProfile::setShowToolLabels(mShowLabels->isChecked());
-        ClassBoardProfile::setDocumentsDirectory(mPendingDocsDir);
-    }
-
-    ClassBoardProfile::setFirstRunCompleted(true);
-}
-
 void ClassBoardSetupDialog::saveAndClose()
 {
-    save();
-    accept();
-}
-
-void ClassBoardSetupDialog::resetProfile()
-{
-    const auto reply = QMessageBox::question(
-        this,
-        tr("Réinitialiser ClassBoard"),
-        tr("Revenir aux réglages par défaut (matières, thème blanc, barre à droite) ?\n"
-           "Vos cours et documents ne seront pas supprimés."),
-        QMessageBox::Yes | QMessageBox::No,
-        QMessageBox::No);
-
-    if (reply != QMessageBox::Yes)
-        return;
-
-    ClassBoardProfile::reset();
+    ClassBoardProfile::setDisciplines(selectedDisciplines());
     ClassBoardProfile::setFirstRunCompleted(true);
-    loadFromProfile();
-    updateState();
+    accept();
 }

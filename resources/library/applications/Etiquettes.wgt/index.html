@@ -11,13 +11,13 @@
 <title>Étiquettes de mots</title>
 <style>
   :root {
-    --bg: #FFFFFF; --text: #181C25; --muted: #647084; --border: #E6EAF0;
-    --soft: #F4F6FB; --accent: #4F46E5; --accent-soft: #EEF2FF;
+    --bg: #FFFFFF; --text: #192542; --muted: #626D86; --border: #E2E6F0;
+    --soft: #F5F7FD; --accent: #5644DF; --accent-soft: #EEECFF;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: transparent; }
   body {
-    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: var(--text);
+    font-family: "Manrope", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: var(--text);
     -webkit-user-select: none; user-select: none;
   }
   .shell {
@@ -61,6 +61,11 @@
     -webkit-user-select: text; user-select: text;
   }
   .tip { font-size: 12px; color: var(--muted); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:enabled:hover { filter: brightness(.96); }
+  button:enabled:active { transform: translateY(1px); }
+  input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>

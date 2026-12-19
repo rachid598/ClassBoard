@@ -24,30 +24,15 @@
 #include <QDialog>
 #include <QMap>
 
-class QButtonGroup;
-class QCheckBox;
 class QLabel;
-class QPushButton;
-class QRadioButton;
-class QStackedWidget;
 class QToolButton;
 
-/**
- * @brief Accueil de premier lancement (1 écran rapide) et réglages « Mes matières ».
- *
- * Mode FirstRun : un seul écran chaleureux pour choisir sa ou ses matières
- * (Anglais, Français, etc.) et commencer immédiatement.
- * Mode Settings : accès direct aux matières et à l'apparence (côté de la barre,
- * thème clair/ardoise, taille des boutons, libellés), appliqués en direct.
- */
 class ClassBoardSetupDialog : public QDialog
 {
     Q_OBJECT
 
 public:
-    enum class Mode { FirstRun, Settings };
-
-    explicit ClassBoardSetupDialog(Mode mode, QWidget* parent = nullptr);
+    explicit ClassBoardSetupDialog(QWidget* parent = nullptr);
 
     /// Affiche l'accueil si le premier lancement n'a pas encore eu lieu.
     /// Retourne vrai si l'écran a été affiché.
@@ -56,38 +41,16 @@ public:
 private slots:
     void skip();
     void saveAndClose();
-    void resetProfile();
     void updateState();
 
 private:
     QWidget* buildHeader();
     QWidget* buildDisciplinesPage();
-    QWidget* buildAppearancePage();
     QWidget* buildFooter();
 
     QStringList selectedDisciplines() const;
     void loadFromProfile();
-    void save();
-
-    Mode mMode;
-
-    QStackedWidget* mPages = nullptr;
-    QButtonGroup* mNavGroup = nullptr;
 
     QMap<QString, QToolButton*> mDisciplineButtons;
     QLabel* mSelectionSummary = nullptr;
-
-    QRadioButton* mSideRight = nullptr;
-    QRadioButton* mSideLeft = nullptr;
-    QRadioButton* mThemeLight = nullptr;
-    QRadioButton* mThemeDark = nullptr;
-    QRadioButton* mThemeSystem = nullptr;
-    QRadioButton* mSize100 = nullptr;
-    QRadioButton* mSize125 = nullptr;
-    QRadioButton* mSize150 = nullptr;
-    QCheckBox* mShowLabels = nullptr;
-    QLabel* mDocsDirLabel = nullptr;
-    QString mPendingDocsDir;
-
-    QPushButton* mPrimaryButton = nullptr;
 };

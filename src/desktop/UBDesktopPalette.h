@@ -94,6 +94,8 @@ private:
 signals:
         void stylusToolChanged(int tool);
 
+    private:
+        void applyAppearance(); // ClassBoard
 };
 
 #endif /* UBUNINOTESWINDOW_H_ */

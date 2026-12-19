@@ -51,6 +51,8 @@
 
 #include <QLabel>
 #include <QShortcut>
+#include <QPushButton>
+#include "classboard/ClassBoardProfile.h"
 
 #include "UBCustomCaptureWindow.h"
 #include "UBDesktopPalette.h"
@@ -134,10 +136,13 @@ UBDesktopAnnotationController::UBDesktopAnnotationController(QObject *parent, UB
     connect(desktopUndoShortcut, SIGNAL(activated()), this, SLOT(undoDesktopAnnotation()));
 
     // ClassBoard : bandeau orange discret en haut quand on annote sur Windows
-    mDesktopBanner = new QLabel(tr("Annotation sur le bureau · Cliquez sur « Choisir » pour naviguer sur Windows"), mTransparentDrawingView);
+    mDesktopBanner = new QPushButton(tr("Annotation du bureau     ·     Reprendre la souris   Échap"), mTransparentDrawingView);
     mDesktopBanner->setStyleSheet(
-        "QLabel { background: #EA580C; color: #FFFFFF; border-radius: 16px; "
-        "font-size: 13px; font-weight: 700; padding: 7px 18px; }");
+        "QPushButton { background: #FFB454; color: #522304; border-radius: 16px; "
+        "font-size: 14px; font-weight: 700; padding: 8px 18px; border: 1px solid #ED9028; }");
+    auto* mouseShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), mTransparentDrawingView);
+    connect(mouseShortcut, &QShortcut::activated, mDesktopBanner, &QPushButton::click);
+    connect(mDesktopBanner, &QPushButton::clicked, UBApplication::mainWindow->actionSelector, &QAction::trigger);
     mDesktopBanner->adjustSize();
     mDesktopBanner->hide();
     connect(UBApplication::mainWindow->actionPointer, SIGNAL(triggered()), this, SLOT(onToolClicked()));
@@ -370,12 +375,13 @@ void UBDesktopAnnotationController::showWindow()
         QRect desktopRect = UBApplication::displayManager->screenGeometry(ScreenRole::Desktop);
 
         // ClassBoard : barre du mode bureau placée à droite (cohérente avec le tableau)
-        const int x = qMax(12, desktopRect.width() - mDesktopPalette->width() - 24);
+        mDesktopPalette->maximizeMe();
+        const int x = ClassBoardProfile::toolbarSide() == ClassBoardProfile::ToolbarSide::Left ?
+                      24 : qMax(12, desktopRect.width() - mDesktopPalette->width() - 24);
         const int y = qMax(60, (desktopRect.height() - mDesktopPalette->height()) / 2);
         mDesktopPalette->move(x, y);
 
         mWindowPositionInitialized = true;
-        mDesktopPalette->maximizeMe();
     }
 
     updateBackground();

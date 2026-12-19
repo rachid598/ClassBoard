@@ -162,7 +162,7 @@ class UBDesktopAnnotationController : public QObject
         int mDesktopStylusTool;
 
         QPixmap mMask;
-        class QLabel* mDesktopBanner = nullptr; // ClassBoard : bandeau orange discret quand l'annotation est active
+        class QPushButton* mDesktopBanner = nullptr; // ClassBoard : bandeau orange discret quand l'annotation est active
 
 };
 

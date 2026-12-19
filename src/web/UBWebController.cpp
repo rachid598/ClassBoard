@@ -70,6 +70,8 @@
 #include "desktop/UBCustomCaptureWindow.h"
 #include "board/UBBoardPaletteManager.h"
 
+#include "classboard/ClassBoardIcons.h"
+#include <QPushButton>
 #include "core/memcheck.h"
 
 UBWebController::UBWebController(UBMainWindow* mainWindow)
@@ -246,9 +248,20 @@ void UBWebController::webBrowserInstance()
 
             mDownloadManagerWidget.setParent(mCurrentWebBrowser, Qt::Tool);
 
-            UBApplication::app()->insertSpaceToToolbarBeforeAction(mMainWindow->webToolBar, mMainWindow->actionBoard, 32);
-            QToolBar* navigationBar = mCurrentWebBrowser->createToolBar(mMainWindow->webToolBar);
-            mMainWindow->webToolBar->insertWidget(mMainWindow->actionBoard, navigationBar);
+            // ClassBoard : commandes du navigateur et capture directement accessibles.
+            auto* bar = mMainWindow->webToolBar;
+            bar->setIconSize(QSize(22, 22));
+            auto* navigation = mCurrentWebBrowser->createToolBar(bar);
+            navigation->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            bar->addWidget(navigation);
+            auto* capture = new QPushButton(ClassBoardIcons::ui("capture"), tr("Capturer"), bar);
+            connect(capture, &QPushButton::clicked, mMainWindow->actionWebCustomCapture, &QAction::trigger);
+            bar->addWidget(capture);
+            auto* annotate = new QPushButton(ClassBoardIcons::ui("pen", Qt::white), tr("Annoter"), bar);
+            annotate->setObjectName("cbPrimary");
+            annotate->setToolTip(tr("Capturer la page Web pour l’annoter sur le tableau"));
+            connect(annotate, &QPushButton::clicked, mMainWindow->actionWebWindowCapture, &QAction::trigger);
+            bar->addWidget(annotate);
             UBApplication::app()->decorateActionMenu(mMainWindow->actionMenu);
 
             showTabAtTop(UBSettings::settings()->appToolBarPositionedAtTop->get().toBool());
@@ -352,7 +365,7 @@ void UBWebController::webBrowserInstance()
 
         bool mirroring = UBSettings::settings()->webShowPageImmediatelyOnMirroredScreen->get().toBool();
         UBApplication::mainWindow->actionWebShowHideOnDisplay->setChecked(mirroring);
-        mToolsCurrentPalette->show();
+        mToolsCurrentPalette->setVisible(mMainWindow->actionWebTools->isChecked());
     }
 
     if (mDownloadViewIsVisible)
@@ -537,7 +550,7 @@ void UBWebController::setupPalettes()
             mToolsCurrentPalette->move(left, top);
         }
 
-        mMainWindow->actionWebTools->trigger();
+        mMainWindow->actionWebTools->setChecked(false);
     }
 }
 
@@ -563,7 +576,7 @@ void UBWebController::customCapture()
         emit imageCaptured(selectedPixmap, false, mCurrentWebBrowser->currentTab()->url());
     }
 
-    mToolsCurrentPalette->setVisible(true);
+    mToolsCurrentPalette->setVisible(mMainWindow->actionWebTools->isChecked());
 }
 
 
