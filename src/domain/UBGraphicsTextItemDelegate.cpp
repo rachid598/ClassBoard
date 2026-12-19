@@ -234,9 +234,7 @@ void UBGraphicsTextItemDelegate::contentsChanged()
 // will remain in the font list.
 void UBGraphicsTextItemDelegate::customize(QFontDialog &fontDialog)
 {
-    if (UBSettings::settings()->isDarkBackground()) {
-        fontDialog.setStyleSheet("background-color: white;");
-    }
+    // ClassBoard : thème des dialogues indépendant de la couleur du papier.
 
     QListView *fontNameListView = NULL;
     QList<QListView*> listViews = fontDialog.findChildren<QListView*>();
@@ -337,10 +335,7 @@ void UBGraphicsTextItemDelegate::pickColor()
         QColorDialog colorDialog(delegated()->defaultTextColor(), static_cast<QGraphicsView*>(UBApplication::boardController->controlView()));
         colorDialog.setWindowTitle(tr("Text Color"));
         colorDialog.setOption(QColorDialog::DontUseNativeDialog);
-        if (UBSettings::settings()->isDarkBackground())
-        {
-            colorDialog.setStyleSheet("background-color: white;");
-        }
+        // ClassBoard : le sélecteur de couleur suit lui aussi le thème actif.
 
         if (colorDialog.exec())
         {

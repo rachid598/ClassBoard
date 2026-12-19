@@ -112,13 +112,19 @@ UBDocumentReplaceDialog::UBDocumentReplaceDialog(const QString &pIncommingName, 
     , mCancel(false)
     , mMultipleFiles(multipleFiles)
 {
-    this->setStyleSheet("background:white;");
+    // ClassBoard : garder les libellés lisibles dans les deux thèmes.
+    setWindowTitle(tr("Importer un cours"));
+    setMinimumWidth(530);
 
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QVBoxLayout *labelLayout = new QVBoxLayout();
 
     mLabelText = new QLabel(labelTextWithName(pIncommingName), this);
+    mLabelText->setTextFormat(Qt::PlainText);
+    mLabelText->setWordWrap(true);
+    mainLayout->setContentsMargins(25, 24, 25, 24);
+    mainLayout->setSpacing(18);
     mLineEdit = new QLineEdit(this);
     mLineEdit->setText(pIncommingName);
     mLineEdit->selectedText();
@@ -129,6 +135,7 @@ UBDocumentReplaceDialog::UBDocumentReplaceDialog(const QString &pIncommingName, 
     QHBoxLayout *buttonLayout = new QHBoxLayout();
 
     acceptButton = new QPushButton(acceptText, this);
+    acceptButton->setObjectName("cbPrimary");
     QPushButton *cancelButton = new QPushButton(cancelText, this);
 
     if (multipleFiles)
@@ -226,19 +233,19 @@ void UBDocumentReplaceDialog::reactOnTextChanged(const QString &pStr)
 {
 //     if !mFileNameList.contains(pStr.trimmed(), Qt::CaseSensitive)
 
-    if (!validString(pStr)) {
+    if (pStr.trimmed().isEmpty() || !validString(pStr)) {
         acceptButton->setEnabled(false);
-        mLineEdit->setStyleSheet("background:#FFB3C8;");
+        mLineEdit->setStyleSheet("background:#FFF1F2; color:#9F1239; border: 1px solid #E11D48;");
         acceptButton->setEnabled(false);
 
     } else if (mFileNameList.contains(pStr.trimmed(), Qt::CaseSensitive)) {
         acceptButton->setEnabled(true);
-        mLineEdit->setStyleSheet("background:#FFB3C8;");
+        mLineEdit->setStyleSheet("background:#FFF1F2; color:#9F1239; border: 1px solid #E11D48;");
         acceptButton->setText(replaceText);
 
     } else {
         acceptButton->setEnabled(true);
-        mLineEdit->setStyleSheet("background:white;");
+        mLineEdit->setStyleSheet(QString());
         acceptButton->setText(acceptText);
     }
 }
@@ -1832,11 +1839,11 @@ void UBDocumentTreeItemDelegate::processChangedText(const QString &str) const
             int pos = 0;
             if (editor->validator()->validate(const_cast<QString&>(str), pos) != QValidator::Acceptable)
             {
-                editor->setStyleSheet("background-color: #FFB3C8;");
+                editor->setStyleSheet("background-color: #FFF1F2; color: #9F1239;");
             }
             else
             {
-                editor->setStyleSheet("background-color: #FFFFFF;");
+                editor->setStyleSheet(QString());
             }
         }
     }

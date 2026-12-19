@@ -658,7 +658,7 @@ UBFeaturesNewFolderDialog::UBFeaturesNewFolderDialog(QWidget *parent) : QWidget(
   , cancelText(tr("Cancel"))
   , labelText(tr("Enter a new folder name"))
 {
-    this->setStyleSheet("QPushButton { background:white; }");
+    // ClassBoard : le dialogue de la bibliothèque hérite du thème actif.
 
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
@@ -723,10 +723,10 @@ void UBFeaturesNewFolderDialog::reactOnTextChanged(const QString &pStr)
 {
     if (validString(pStr)) {
         acceptButton->setEnabled(true);
-        mLineEdit->setStyleSheet("background:white;");
+        mLineEdit->setStyleSheet(QString());
     } else {
         acceptButton->setEnabled(false);
-        mLineEdit->setStyleSheet("background:#FFB3C8;");
+        mLineEdit->setStyleSheet("background:#FFF1F2; color:#9F1239; border: 1px solid #E11D48;");
     }
 }
 
@@ -918,7 +918,7 @@ UBFeatureProperties::UBFeatureProperties( QWidget *parent, const char *name ) : 
     mpObjInfos->setAlternatingRowColors(true);
     mpObjInfos->setRootIsDecorated(false);
     mpObjInfos->setObjectName("DockPaletteWidgetBox");
-    mpObjInfos->setStyleSheet("background:white;");
+    // ClassBoard : respecter les couleurs du thème pour les informations du fichier.
     mpLayout->addWidget(mpObjInfos, 1);
     mpLayout->setContentsMargins(0, 0, 0, 0);
 
